@@ -7,13 +7,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-and-deploy:
@@ -48,19 +48,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
-      # The custom domain also serves the repository root (not only the Actions
-      # artifact). After a successful build, keep root assets and work stills
-      # in sync so that path stays complete.
-      - name: Sync root Pages files
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- assets work public/work index.html
-          if git diff --cached --quiet; then
-            echo "Root Pages files already in sync"
-            exit 0
-          fi
-          git commit -m "chore: sync production Pages assets"
-          git push origin HEAD:main

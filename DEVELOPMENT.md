@@ -11,7 +11,7 @@ npm run build
 npm test
 ```
 
-`npm run build` typechecks, bundles into `dist/`, and copies the Pages files back to the repository root so either publishing path can serve the site. `CNAME` stays `nbsumit.com`.
+`npm run build` typechecks and bundles into `dist/`. GitHub Actions publishes that artifact to GitHub Pages. `public/CNAME` keeps the custom domain `nbsumit.com`.
 
 ## Where things live
 
