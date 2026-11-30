@@ -3,6 +3,21 @@ const path = require('path');
 
 const rootDir = process.cwd();
 const htmlPath = path.join(rootDir, 'index.html');
+
+// Materialize 1440x900 WebP stills from work-src (text-safe) into public/work.
+const workSrcDir = path.join(rootDir, 'work-src');
+const workDestDir = path.join(rootDir, 'public', 'work');
+if (fs.existsSync(workSrcDir)) {
+  fs.mkdirSync(workDestDir, { recursive: true });
+  for (const name of fs.readdirSync(workSrcDir)) {
+    if (!name.endsWith('.webp.b64')) continue;
+    const dest = path.join(workDestDir, name.slice(0, -4));
+    const bytes = Buffer.from(fs.readFileSync(path.join(workSrcDir, name), 'utf8'), 'base64');
+    fs.writeFileSync(dest, bytes);
+    console.log('✓ Wrote', path.relative(rootDir, dest), `(${bytes.length} bytes)`);
+  }
+}
+
 let html = fs.readFileSync(htmlPath, 'utf8');
 
 // Replace any production bundle script/link with the source entry point

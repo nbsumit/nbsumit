@@ -131,7 +131,7 @@ export function Site() {
       <section id="projects" className="section">
         <div className="column">
           <h2>Projects</h2>
-          <p className="lede">Software, one venture, and an educational project.</p>
+          <p className="lede">Software, products, education, and a movement.</p>
           {GROUPS.map((group) => {
             const items = PROJECTS.filter((project) => project.group === group.id);
             return (
@@ -162,9 +162,10 @@ export function Site() {
               opportunities.
             </p>
             <p>
-              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis is meant to make
-              geospatial tools easier to reach. ApplyReady is free. GATE CS Mastery keeps a substantial share of its
-              study material free. Bittyfy is meant to put practical digital tools within reach of small businesses.
+              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis, Orbis3D and OrbisML
+              are meant to make geospatial tools easier to reach. ApplyReady is free. GATE CS Mastery keeps a substantial
+              share of its study material free. Bittyfy is meant to put practical digital tools within reach of small
+              businesses. HYMHE is a movement for healthy minds and a healthier earth.
             </p>
             <p>
               I am not interested in technology that exists only to be sold. It should solve a real problem. Something
@@ -183,11 +184,10 @@ export function Site() {
         <div className="column column-narrow">
           <h2>Looking ahead</h2>
           <div className="prose">
-            <p>None of this exists yet.</p>
             <p>
-              I want to establish an NGO that can help as many people as possible, and I want more people to understand
-              their rights. I want knowledge and opportunities to be easier to reach. Further out, I want to build a
-              space company. Through all of it, I want technology and human values to work together for people.
+              HYMHE is already under way. I want it to help as many people as possible, and I want more people to
+              understand their rights. I want knowledge and opportunities to be easier to reach. Further out, I want to
+              build a space company. Through all of it, I want technology and human values to work together for people.
             </p>
           </div>
         </div>

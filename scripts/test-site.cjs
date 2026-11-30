@@ -46,6 +46,9 @@ test('Site Invariants & Configuration QA', async (t) => {
     assert.ok(content.includes('https://bittyfy.com'), 'Bittyfy URL must be in the document');
     assert.ok(content.includes('https://applyready.in'), 'ApplyReady URL must be in the document');
     assert.ok(content.includes('https://gatecsmastery.com'), 'GATE CS Mastery URL must be in the document');
+    assert.ok(content.includes('https://orbisml.nbsumit.com/'), 'OrbisML URL must be in the document');
+    assert.ok(content.includes('https://gatecemastery.com'), 'GATE Civil Mastery URL must be in the document');
+    assert.ok(content.includes('https://hymhe.org/'), 'HYMHE URL must be in the document');
     assert.ok(content.includes('https://www.instagram.com/nbsumit/'), 'Instagram profile must be linked');
     assert.ok(content.includes('rel="canonical" href="https://nbsumit.com/"'), 'Canonical link must be present');
     assert.ok(content.includes('Be kind'), 'The motto must be present for no-JS readers');
