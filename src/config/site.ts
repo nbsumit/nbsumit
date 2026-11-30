@@ -11,7 +11,7 @@ export const SITE = {
   url: 'https://nbsumit.com/',
   title: 'Sumit | Independent Founder & Builder',
   description:
-    'Sumit is an independent founder and builder. He makes useful products: Orbis, Orbis3D, OrbisML, Bittyfy, ApplyReady, GATE CS Mastery and GATE Civil Mastery, and he started HYMHE.',
+    'Sumit is an independent founder and builder. He makes useful products: Orbis, Orbis3D, OrbisML, Bittyfy, ApplyReady, GATE CS Mastery and GATE Civil Mastery.',
   email: 'hello@nbsumit.com',
   role: 'Independent Founder & Builder',
   nav: [

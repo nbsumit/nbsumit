@@ -131,7 +131,7 @@ export function Site() {
       <section id="projects" className="section">
         <div className="column">
           <h2>Projects</h2>
-          <p className="lede">Software, products, education, and a movement.</p>
+          <p className="lede">Software, products, and education.</p>
           {GROUPS.map((group) => {
             const items = PROJECTS.filter((project) => project.group === group.id);
             return (
@@ -165,7 +165,7 @@ export function Site() {
               I keep what I build free when I can, and as affordable as I can when I cannot. Orbis, Orbis3D and OrbisML
               are meant to make geospatial tools easier to reach. ApplyReady is free. GATE CS Mastery keeps a substantial
               share of its study material free. Bittyfy is meant to put practical digital tools within reach of small
-              businesses. HYMHE is a movement for healthy minds and a healthier earth.
+              businesses.
             </p>
             <p>
               I am not interested in technology that exists only to be sold. It should solve a real problem. Something
@@ -185,9 +185,9 @@ export function Site() {
           <h2>Looking ahead</h2>
           <div className="prose">
             <p>
-              HYMHE is already under way. I want it to help as many people as possible, and I want more people to
-              understand their rights. I want knowledge and opportunities to be easier to reach. Further out, I want to
-              build a space company. Through all of it, I want technology and human values to work together for people.
+              I want to help as many people as possible, and I want more people to understand their rights. I want
+              knowledge and opportunities to be easier to reach. Further out, I want to build a space company. Through
+              all of it, I want technology and human values to work together for people.
             </p>
           </div>
         </div>

@@ -4,7 +4,7 @@
  * group, add that group to GROUPS. Copy and status should match the live site.
  */
 
-export type GroupId = 'software' | 'venture' | 'education' | 'movement';
+export type GroupId = 'software' | 'venture' | 'education';
 
 export interface ProjectImage {
   src: string;
@@ -47,10 +47,6 @@ export const GROUPS: { id: GroupId; title: string; intro?: string }[] = [
     id: 'education',
     title: 'Education',
   },
-  {
-    id: 'movement',
-    title: 'Movement',
-  },
 ];
 
 export const PROJECTS: Project[] = [
@@ -67,7 +63,7 @@ export const PROJECTS: Project[] = [
       src: '/work/orbis.webp',
       width: 1440,
       height: 900,
-      alt: 'The Orbis Workflow Builder, with a terrain-derivatives workflow on the canvas.',
+      alt: 'The Orbis workspace in dark mode, with a classified ward map, an attribute table and a processing tool.',
     },
   },
   {
@@ -183,21 +179,5 @@ export const PROJECTS: Project[] = [
       height: 900,
       alt: 'The GATE Civil Mastery homepage, with cheat sheet packs organised by subject.',
     },
-  },
-  {
-    id: 'hymhe',
-    name: 'HYMHE',
-    group: 'movement',
-    url: 'https://hymhe.org/',
-    summary: 'A youth-led global digital movement for healthy minds and a healthier earth.',
-    body: 'HYMHE, Healthy Young Mind for Healthy Earth, promotes mental well-being, sustainability, youth leadership and positive social impact. It is a digital movement and a connected community: campaigns, resources and a place for young people to take part.',
-    status: 'Open to people who want to join.',
-    action: 'Open HYMHE',
-    image: {
-      src: '/work/hymhe.webp',
-      width: 1440,
-      height: 900,
-      alt: 'The HYMHE homepage, Healthy Young Mind for Healthy Earth.',
-    },
-  },
+  }
 ];
