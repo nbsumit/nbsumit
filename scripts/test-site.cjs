@@ -46,7 +46,8 @@ test('Site Invariants & Configuration QA', async (t) => {
     assert.ok(content.includes('https://bittyfy.com'), 'Bittyfy URL must be in the document');
     assert.ok(content.includes('https://applyready.in'), 'ApplyReady URL must be in the document');
     assert.ok(content.includes('https://gatecsmastery.com'), 'GATE CS Mastery URL must be in the document');
-    assert.ok(content.includes('https://orbisml.nbsumit.com/'), 'OrbisML URL must be in the document');
+    assert.ok(!content.includes('https://orbisml.nbsumit.com/'), 'OrbisML must not appear in the document');
+    assert.ok(!content.includes('OrbisML'), 'OrbisML must not appear in the document');
     assert.ok(content.includes('https://gatecemastery.com'), 'GATE Civil Mastery URL must be in the document');
     assert.ok(!content.includes('https://hymhe.org/'), 'HYMHE must not appear in the document');
     assert.ok(!content.includes('HYMHE'), 'HYMHE must not appear in the document');

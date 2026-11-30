@@ -162,7 +162,7 @@ export function Site() {
               opportunities.
             </p>
             <p>
-              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis, Orbis3D and OrbisML
+              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis and Orbis3D
               are meant to make geospatial tools easier to reach. ApplyReady is free. GATE CS Mastery keeps a substantial
               share of its study material free. Bittyfy is meant to put practical digital tools within reach of small
               businesses.

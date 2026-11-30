@@ -37,7 +37,7 @@ export const GROUPS: { id: GroupId; title: string; intro?: string }[] = [
     id: 'software',
     title: 'Independent software',
     intro:
-      'Orbis, Orbis3D and OrbisML belong to the same family, and they are separate tools. Orbis is for maps and spatial analysis. Orbis3D is for terrain. OrbisML is for land-cover maps from satellite imagery.',
+      'Orbis and Orbis3D belong to the same family, and they are separate tools. Orbis is for maps and spatial analysis. Orbis3D is for terrain.',
   },
   {
     id: 'venture',
@@ -83,22 +83,6 @@ export const PROJECTS: Project[] = [
     },
   },
   {
-    id: 'orbisml',
-    name: 'OrbisML',
-    group: 'software',
-    url: 'https://orbisml.nbsumit.com/',
-    summary: 'Land cover maps from satellite imagery, in the browser.',
-    body: 'OrbisML is a local-first GeoAI studio. Drop a Sentinel-2 or Landsat raster, or open the demo scene, and classify every pixel into a land-cover map. Three Orbis-LULC model tiers, Lite, Standard and Pro, run on your device. You can compare the map with the imagery in a split swipe, inspect confidence, and export a georeferenced GeoTIFF, a figure or a table. Nothing is uploaded.',
-    status: 'Version 0.1.0. Free to use.',
-    action: 'Open OrbisML',
-    image: {
-      src: '/work/orbisml.webp',
-      width: 1440,
-      height: 900,
-      alt: 'OrbisML classifying a demo satellite scene, with a split swipe between imagery and the land-cover map.',
-    },
-  },
-  {
     id: 'bittyfy',
     name: 'Bittyfy',
     group: 'venture',
@@ -137,9 +121,9 @@ export const PROJECTS: Project[] = [
     group: 'education',
     url: 'https://gatecsmastery.com',
     summary: 'Study material for the GATE Computer Science exam, with a substantial share of it free.',
-    body: 'GATE CS Mastery is an educational project for GATE Computer Science. Cheat sheets and formula sheets cover the subjects, and you can preview pages before buying them. The study site beside them is free and needs no account: 226 short notes, 1,690 previous year questions from 2011 to 2026 with answers and solutions, and 210 timed mock tests, including past papers. Free timed mock tests for GATE DA are also available. Short notes and a study hub for GATE DA are coming soon.',
+    body: 'GATE CS Mastery is an educational project for GATE Computer Science. Cheat sheets and formula sheets cover the subjects, and you can preview pages before buying them. The study site beside them is free and needs no account: 226 short notes, 1,690 previous year questions from 2011 to 2026 with answers and solutions, and 210 timed mock tests, including past papers. Free short notes and timed mock tests for GATE DA are also available.',
     status:
-      'Notes, past questions and mock tests are free. Cheat sheets and formula sheets are sold. GATE DA notes are coming soon.',
+      'Notes, past questions and mock tests are free. Cheat sheets and formula sheets are sold. Short notes and mock tests for GATE DA are live.',
     action: 'Open GATE CS Mastery',
     links: [
       {
@@ -147,7 +131,7 @@ export const PROJECTS: Project[] = [
         href: 'https://static.gatecsmastery.com/',
       },
       {
-        label: 'Free GATE DA mock tests',
+        label: 'Free GATE DA short notes and mock tests',
         href: 'https://da.gatecsmastery.com/',
       },
     ],
