@@ -7,8 +7,8 @@ const rootDir = process.cwd();
 
 test('Site Invariants & Configuration QA', async (t) => {
   await t.test('CNAME file matches authoritative domain', () => {
-    const cnamePath = path.join(rootDir, 'CNAME');
-    assert.ok(fs.existsSync(cnamePath), 'CNAME must exist');
+    const cnamePath = path.join(rootDir, 'public', 'CNAME');
+    assert.ok(fs.existsSync(cnamePath), 'public/CNAME must exist');
     const content = fs.readFileSync(cnamePath, 'utf8').trim();
     assert.equal(content, 'nbsumit.com', 'CNAME must be nbsumit.com');
   });
