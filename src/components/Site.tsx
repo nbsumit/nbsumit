@@ -1,8 +1,11 @@
-import type { SVGProps } from 'react';
+import { useEffect, useRef, useState, type SVGProps } from 'react';
+import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Maximize2, X } from 'lucide-react';
 import { SITE } from '../config/site';
 import { SOCIALS, type SocialLink } from '../config/socials';
-import { GROUPS, PROJECTS, type Project } from '../data/projects';
+import { GROUPS, PROJECTS, type GroupId, type Project } from '../data/projects';
 import { Mark } from './Nav';
+
+type FilterId = 'all' | GroupId;
 
 function Icon({ children, ...props }: SVGProps<SVGSVGElement>) {
   return (
@@ -50,15 +53,22 @@ function SocialIcon({ id }: { id: SocialLink['id'] }) {
   );
 }
 
-function SocialList({ showHandle = false }: { showHandle?: boolean }) {
+function SocialList({ variant = 'cards' }: { variant?: 'cards' | 'inline' }) {
   return (
-    <ul className={showHandle ? 'socials' : 'socials socials-names'}>
+    <ul className={variant === 'cards' ? 'social-grid' : 'socials socials-names'}>
       {SOCIALS.map((social) => (
         <li key={social.id}>
-          <a href={social.url} target="_blank" rel="noopener noreferrer">
-            <SocialIcon id={social.id} />
-            <span className="social-name">{social.name}</span>
-            {showHandle ? <span className="handle">{social.handle}</span> : null}
+          <a href={social.url} target="_blank" rel="noopener noreferrer" className={variant === 'cards' ? 'social-card' : undefined}>
+            <span className="social-left">
+              <SocialIcon id={social.id} />
+              <span className="social-name">{social.name}</span>
+            </span>
+            {variant === 'cards' ? (
+              <span className="social-right">
+                <span className="handle">{social.handle}</span>
+                <ArrowUpRight size={15} strokeWidth={1.7} className="ext-arrow" aria-hidden="true" />
+              </span>
+            ) : null}
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </li>
@@ -67,80 +77,316 @@ function SocialList({ showHandle = false }: { showHandle?: boolean }) {
   );
 }
 
-function External({ href, children }: { href: string; children: string }) {
+function External({ href, primary = false, children }: { href: string; primary?: boolean; children: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={primary ? 'action-link is-primary' : 'action-link'}
+    >
+      <span>{children}</span>
+      <ArrowUpRight size={15} strokeWidth={1.75} className="ext-arrow" aria-hidden="true" />
       <span className="sr-only"> (opens in a new tab)</span>
     </a>
   );
 }
 
-function ProjectBlock({ project }: { project: Project }) {
+function ProjectCard({ project, onInspect }: { project: Project; onInspect: (project: Project) => void }) {
   return (
-    <article className="project" id={project.id}>
-      {project.image && (
-        <figure className="shot">
+    <article className="project-card" id={project.id}>
+      <div className="shot-shell">
+        <button
+          type="button"
+          className={`shot-trigger${project.image.tone === 'light' ? ' is-light-shot' : ''}`}
+          onClick={() => onInspect(project)}
+          aria-label={`Inspect ${project.name} screenshot in full view`}
+        >
           <img
             src={project.image.src}
             width={project.image.width}
             height={project.image.height}
             alt={project.image.alt}
-            loading="lazy"
             decoding="async"
           />
-        </figure>
-      )}
+          <span className="shot-caption" aria-hidden="true">
+            <span className="shot-domain">{project.domain}</span>
+            <span className="shot-expand">
+              <Maximize2 size={13} strokeWidth={1.8} />
+              <span>Preview</span>
+            </span>
+          </span>
+        </button>
+      </div>
+
       <div className="project-copy">
-        <h4>{project.name}</h4>
+        <div className="project-head">
+          <h4>{project.name}</h4>
+          <span className="project-badge">{project.badge}</span>
+        </div>
         <p className="summary">{project.summary}</p>
-        <p>{project.body}</p>
+        <p className="project-body">{project.body}</p>
         <p className="status">{project.status}</p>
-        <p className="actions">
-          <External href={project.url}>{project.action}</External>
+        <div className="actions">
+          <External href={project.url} primary>
+            {project.action}
+          </External>
           {project.links?.map((link) => (
             <External key={link.href} href={link.href}>
               {link.label}
             </External>
           ))}
-        </p>
+        </div>
       </div>
     </article>
   );
 }
 
+function Lightbox({
+  project,
+  index,
+  total,
+  onClose,
+  onPrev,
+  onNext,
+}: {
+  project: Project;
+  index: number;
+  total: number;
+  onClose: () => void;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'ArrowLeft') onPrev();
+      else if (e.key === 'ArrowRight') onNext();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose, onPrev, onNext]);
+
+  return (
+    <div
+      className="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${project.name} screenshot preview`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="lightbox-dialog">
+        <div className="lightbox-bar">
+          <div className="lightbox-title">
+            <strong>{project.name}</strong>
+            <span>{project.domain}</span>
+          </div>
+          <div className="lightbox-controls">
+            <span className="lightbox-count" aria-live="polite">
+              {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+            </span>
+            <button type="button" className="lightbox-btn" onClick={onPrev} aria-label="Previous project">
+              <ChevronLeft size={18} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            <button type="button" className="lightbox-btn" onClick={onNext} aria-label="Next project">
+              <ChevronRight size={18} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            <a
+              href={project.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lightbox-visit"
+            >
+              <span>Visit</span>
+              <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+            </a>
+            <button ref={closeRef} type="button" className="lightbox-btn" onClick={onClose} aria-label="Close preview">
+              <X size={18} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <figure className={`lightbox-frame${project.image.tone === 'light' ? ' is-light-shot' : ''}`}>
+          <img
+            src={project.image.src}
+            width={project.image.width}
+            height={project.image.height}
+            alt={project.image.alt}
+          />
+        </figure>
+        <p className="lightbox-summary">{project.summary}</p>
+      </div>
+    </div>
+  );
+}
+
 export function Site() {
+  const [filter, setFilter] = useState<FilterId>('all');
+  const [inspectIndex, setInspectIndex] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const visibleGroups = filter === 'all' ? GROUPS : GROUPS.filter((g) => g.id === filter);
+
+  const openInspect = (project: Project) => {
+    const idx = PROJECTS.findIndex((p) => p.id === project.id);
+    if (idx >= 0) setInspectIndex(idx);
+  };
+
+  const closeInspect = () => setInspectIndex(null);
+  const prevInspect = () =>
+    setInspectIndex((curr) => (curr === null ? null : (curr - 1 + PROJECTS.length) % PROJECTS.length));
+  const nextInspect = () =>
+    setInspectIndex((curr) => (curr === null ? null : (curr + 1) % PROJECTS.length));
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (!els.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            observer.unobserve(entry.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+    );
+    els.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [filter]);
+
   return (
     <>
       <section id="about" className="section" tabIndex={-1}>
         <div className="column">
-          <h2>About</h2>
-          <div className="prose">
-            <p>
-              Most of what I make starts as an idea I want to try. The part I care about is whether it becomes something
-              a person can use.
-            </p>
-            <p>
-              I work on my own. Useful matters more to me than impressive. When a product can be free, I keep it free.
-              When it cannot, I keep it as affordable as the work allows.
-            </p>
+          <div className="section-kicker">
+            <span className="section-index">01</span>
+            <span>About</span>
+          </div>
+          <div className="about-grid">
+            <div className="about-main" data-reveal="">
+              <h2>Building quiet, useful software on the open web.</h2>
+              <div className="prose">
+                <p>
+                  Most of what I make starts as an idea I want to try. The part I care about is whether it becomes
+                  something a person can actually use.
+                </p>
+                <p>
+                  I work on my own. Useful matters more to me than impressive. When a product can be free, I keep it
+                  free. When it cannot, I keep it as affordable as the work allows.
+                </p>
+              </div>
+            </div>
+
+            <dl className="facts-list" data-reveal="">
+              <div className="fact-row">
+                <dt>Focus</dt>
+                <dd>Local-first geospatial tools, small-business utilities, open exam prep</dd>
+              </div>
+              <div className="fact-row">
+                <dt>Live products</dt>
+                <dd>{PROJECTS.length} independent web products</dd>
+              </div>
+              <div className="fact-row">
+                <dt>Principle</dt>
+                <dd>No ads, no dark patterns, free whenever possible</dd>
+              </div>
+              <div className="fact-row">
+                <dt>Based in</dt>
+                <dd>India</dd>
+              </div>
+              <div className="fact-row">
+                <dt>Direct</dt>
+                <dd>
+                  <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
       </section>
 
       <section id="projects" className="section">
         <div className="column">
-          <h2>Projects</h2>
-          <p className="lede">Software, products, and education.</p>
-          {GROUPS.map((group) => {
+          <div className="section-kicker">
+            <span className="section-index">02</span>
+            <span>Selected Work</span>
+          </div>
+          <div className="projects-header">
+            <div>
+              <h2>Projects</h2>
+              <p className="lede">
+                Eight live products across independent software, everyday tools, and exam education. Click any frame to
+                inspect it full-screen.
+              </p>
+            </div>
+            <div className="filter-bar" role="tablist" aria-label="Filter projects by category">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={filter === 'all'}
+                className={filter === 'all' ? 'filter-btn is-active' : 'filter-btn'}
+                onClick={() => setFilter('all')}
+              >
+                <span>All</span>
+                <span className="filter-count">{PROJECTS.length}</span>
+              </button>
+              {GROUPS.map((group) => {
+                const count = PROJECTS.filter((p) => p.group === group.id).length;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={filter === group.id}
+                    className={filter === group.id ? 'filter-btn is-active' : 'filter-btn'}
+                    onClick={() => setFilter(group.id)}
+                  >
+                    <span>{group.shortLabel}</span>
+                    <span className="filter-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {visibleGroups.map((group) => {
             const items = PROJECTS.filter((project) => project.group === group.id);
             return (
               <div className="group" key={group.id}>
-                <h3 className="group-title">{group.title}</h3>
-                {group.intro && <p className="group-intro">{group.intro}</p>}
-                <div className={group.id === 'software' ? 'pair' : 'stack'}>
+                <div className="group-head">
+                  <div className="group-label">
+                    <span className="group-index">{group.index}</span>
+                    <h3 className="group-title">{group.title}</h3>
+                  </div>
+                  {group.intro && <p className="group-intro">{group.intro}</p>}
+                </div>
+                <div className="work-grid">
                   {items.map((project) => (
-                    <ProjectBlock key={project.id} project={project} />
+                    <ProjectCard key={project.id} project={project} onInspect={openInspect} />
                   ))}
                 </div>
               </div>
@@ -150,22 +396,27 @@ export function Site() {
       </section>
 
       <section id="philosophy" className="section">
-        <div className="column column-narrow">
-          <h2>Philosophy</h2>
-          <p className="belief">
+        <div className="column column-narrow" data-reveal="">
+          <div className="section-kicker">
+            <span className="section-index">03</span>
+            <span>Philosophy</span>
+          </div>
+          <h2>What guides the work</h2>
+          <blockquote className="belief">
             I believe technology should make life easier, knowledge more accessible, and opportunities less dependent
-            on someone's financial circumstances.
-          </p>
+            on someone&apos;s financial circumstances.
+          </blockquote>
           <div className="prose">
             <p>
               People should know their rights, and they should be able to reach useful knowledge, useful tools and real
               opportunities.
             </p>
             <p>
-              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis and Orbis3D
-              are meant to make geospatial tools easier to reach. ApplyReady is free. GATE CS Mastery keeps a substantial
-              share of its study material free. Bittyfy is meant to put practical digital tools within reach of small
-              businesses.
+              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis and Orbis3D put
+              serious geospatial tools in any browser for free. ApplyReady stays free and open source. Ekpanna and the
+              GATE CS, GATE DA and GATE Civil Mastery portals keep core notes, past questions and timed mock tests free
+              without accounts, and keep revision sheets affordable. Bittyfy puts practical digital tools within reach
+              of small businesses.
             </p>
             <p>
               I am not interested in technology that exists only to be sold. It should solve a real problem. Something
@@ -181,34 +432,88 @@ export function Site() {
       </section>
 
       <section id="vision" className="section">
-        <div className="column column-narrow">
-          <h2>Looking ahead</h2>
-          <div className="prose">
-            <p>
-              I want to help as many people as possible, and I want more people to understand their rights. I want
-              knowledge and opportunities to be easier to reach. Further out, I want to build a space company. Through
-              all of it, I want technology and human values to work together for people.
-            </p>
+        <div className="column" data-reveal="">
+          <div className="section-kicker">
+            <span className="section-index">04</span>
+            <span>Looking Ahead</span>
+          </div>
+          <div className="vision-grid">
+            <div className="vision-copy">
+              <h2>Longer horizon</h2>
+              <div className="prose">
+                <p>
+                  I want to help as many people as possible, and I want more people to understand their rights. I want
+                  knowledge and opportunities to be easier to reach. Further out, I want to build a space company.
+                  Through all of it, I want technology and human values to work together for people.
+                </p>
+              </div>
+            </div>
+            <div className="vision-orbit" aria-hidden="true">
+              <svg viewBox="0 0 260 150" fill="none">
+                <ellipse
+                  cx="130"
+                  cy="78"
+                  rx="112"
+                  ry="36"
+                  transform="rotate(-11 130 78)"
+                  stroke="rgba(232, 237, 244, 0.16)"
+                  strokeWidth="1"
+                />
+                <ellipse
+                  cx="130"
+                  cy="78"
+                  rx="76"
+                  ry="24"
+                  transform="rotate(-11 130 78)"
+                  stroke="rgba(176, 198, 255, 0.14)"
+                  strokeWidth="0.9"
+                  strokeDasharray="3 5"
+                />
+                <circle cx="130" cy="78" r="14" fill="rgba(232, 237, 244, 0.08)" stroke="rgba(232, 237, 244, 0.24)" />
+                <circle cx="130" cy="78" r="3.5" fill="#eef2fa" />
+                <circle cx="222" cy="59" r="3" fill="#b0c6ff" />
+              </svg>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="connect" className="section">
-        <div className="column column-narrow">
-          <h2>Connect</h2>
+        <div className="column column-narrow" data-reveal="">
+          <div className="section-kicker">
+            <span className="section-index">05</span>
+            <span>Connect</span>
+          </div>
+          <h2>Write to me</h2>
           <div className="prose">
             <p>
               Write to me about a collaboration, a product, an idea, or a professional connection. Ordinary conversation
               is welcome too.
             </p>
           </div>
-          <p className="email-line">
-            <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
-          </p>
-          <SocialList showHandle />
+          <div className="email-row">
+            <a className="email-anchor" href={`mailto:${SITE.email}`}>
+              {SITE.email}
+            </a>
+            <button type="button" className="copy-btn" onClick={copyEmail}>
+              {copied ? <Check size={14} strokeWidth={2} aria-hidden="true" /> : <Copy size={14} strokeWidth={1.7} aria-hidden="true" />}
+              <span>{copied ? 'Copied' : 'Copy email'}</span>
+            </button>
+          </div>
+          <SocialList variant="cards" />
         </div>
       </section>
 
+      {inspectIndex !== null && (
+        <Lightbox
+          project={PROJECTS[inspectIndex]}
+          index={inspectIndex}
+          total={PROJECTS.length}
+          onClose={closeInspect}
+          onPrev={prevInspect}
+          onNext={nextInspect}
+        />
+      )}
     </>
   );
 }
@@ -218,25 +523,29 @@ export function Footer() {
 
   return (
     <footer className="foot">
-      <div className="column foot-grid">
-        <a className="foot-brand" href="#top">
-          <Mark />
-          <span>Sumit</span>
-          <span className="handle">nbsumit</span>
-        </a>
-        <nav aria-label="Footer">
-          {SITE.nav.map((link) => (
-            <a key={link.href} href={link.href}>
-              {link.label}
-            </a>
-          ))}
-        </nav>
-        <SocialList />
-        <a className="foot-mail" href={`mailto:${SITE.email}`}>
-          {SITE.email}
-        </a>
-        <p className="foot-motto">Be kind</p>
-        <p className="copy">&copy; {year} Sumit</p>
+      <div className="column">
+        <div className="foot-top">
+          <a className="foot-brand" href="#top">
+            <Mark />
+            <span>Sumit</span>
+            <span className="handle">nbsumit</span>
+          </a>
+          <nav aria-label="Footer">
+            {SITE.nav.map((link) => (
+              <a key={link.href} href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+          <a className="foot-mail" href={`mailto:${SITE.email}`}>
+            {SITE.email}
+          </a>
+        </div>
+        <div className="foot-bottom">
+          <p className="foot-motto">Be kind</p>
+          <SocialList variant="inline" />
+          <p className="copy">&copy; {year} Sumit</p>
+        </div>
       </div>
     </footer>
   );

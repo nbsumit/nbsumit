@@ -479,14 +479,23 @@ export function App() {
 
       <div className="arrive">
         <div className="arrive-inner">
-          <h1>Sumit</h1>
-          <p className="role">{SITE.role}</p>
-          <p className="intro">
-            I like building things, exploring ideas, and making products that can be useful to people.
-          </p>
-          <p className="arrive-actions">
-            <a href="#projects">See the work</a>
-            <a href="#connect">Write to me</a>
+          <div className="arrive-copy">
+            <h1>Sumit</h1>
+            <p className="role">{SITE.role}</p>
+            <p className="intro">
+              I like building things, exploring ideas, and making products that can be useful to people.
+            </p>
+            <div className="arrive-actions">
+              <a className="hero-btn is-primary" href="#projects">
+                <span>See the work</span>
+              </a>
+              <a className="hero-btn" href="#connect">
+                <span>Write to me</span>
+              </a>
+            </div>
+          </div>
+          <p className="arrive-hint" aria-hidden="true">
+            Hold the mark to jump
           </p>
         </div>
       </div>

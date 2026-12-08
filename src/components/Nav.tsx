@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { Menu, X } from 'lucide-react';
 import { SITE } from '../config/site';
 
 const MARK =
@@ -17,13 +18,42 @@ export function Mark({ className }: { className?: string }) {
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [activeId, setActiveId] = useState<string>('');
   const panelId = useId();
 
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
+    const ids = SITE.nav.map((item) => item.id);
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      setSolid(y > 28);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+
+      // Deterministic single-section spy: pick the last section whose top crossed 35% viewport height.
+      const threshold = window.innerHeight * 0.35;
+      let current = '';
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = id;
+        }
+      }
+      if (max > 0 && y >= max - 24) {
+        current = ids[ids.length - 1] ?? current;
+      }
+      setActiveId(current);
+    };
+
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -38,27 +68,43 @@ export function Nav() {
   const close = () => setOpen(false);
 
   return (
-    <header className={`nav${solid || open ? ' is-solid' : ''}`}>
-      <a className="nav-mark" href="#top" onClick={close}>
-        <Mark />
-        <span className="sr-only">Sumit, back to top</span>
-      </a>
-      <button
-        type="button"
-        className="nav-toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {open ? 'Close' : 'Menu'}
-      </button>
-      <nav id={panelId} className={open ? 'nav-panel is-open' : 'nav-panel'} aria-label="Primary">
-        {SITE.nav.map((link) => (
-          <a key={link.href} href={link.href} onClick={close}>
-            {link.label}
-          </a>
-        ))}
-      </nav>
+    <header className={`nav${solid || open ? ' is-solid' : ''}${open ? ' is-menu-open' : ''}`}>
+      <div className="nav-inner">
+        <a className="nav-mark" href="#top" onClick={close}>
+          <Mark />
+          <span className="nav-wordmark">nbsumit</span>
+          <span className="sr-only">, back to top</span>
+        </a>
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? <X size={20} strokeWidth={1.6} aria-hidden="true" /> : <Menu size={20} strokeWidth={1.6} aria-hidden="true" />}
+          <span>{open ? 'Close' : 'Menu'}</span>
+        </button>
+        <nav id={panelId} className={open ? 'nav-panel is-open' : 'nav-panel'} aria-label="Primary">
+          {SITE.nav.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className={activeId === link.id ? 'is-active' : undefined}
+              aria-current={activeId === link.id ? 'location' : undefined}
+              onClick={close}
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <span
+        className="nav-progress"
+        aria-hidden="true"
+        style={{ transform: `scaleX(${progress.toFixed(4)})` }}
+      />
     </header>
   );
 }
