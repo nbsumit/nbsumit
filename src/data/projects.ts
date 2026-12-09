@@ -143,11 +143,11 @@ export const PROJECTS: Project[] = [
     name: 'Ekpanna',
     group: 'education',
     domain: 'ekpanna.com',
-    badge: '4 Exams · Hindi + English',
+    badge: '6 Exams · Hindi + English',
     url: 'https://ekpanna.com',
     summary: 'One-page revision sheets and free offline exam prep for Indian competitive exams.',
-    body: 'Ekpanna pairs a free, zero-ad study portal with affordable one-page A4 revision sheet packs. Live across SSC GD 2027, RRB Group D, SSC MTS and SSC CHSL, the free site needs no login and offers bilingual Hindi and English topic notes, previous-year-pattern questions, and 56 offline CBT mock tests built around real exam interfaces. Paid packs start at ₹99 and include both Hindi and English PDFs.',
-    status: 'SSC GD 2027, RRB Group D, SSC MTS and SSC CHSL live in Hindi and English, with 56 free CBT mocks.',
+    body: 'Ekpanna pairs a free, zero-ad study portal with affordable one-page A4 revision sheet packs. Live across SSC CGL, SSC CHSL, SSC MTS, SSC GD 2027, RRB NTPC and RRB Group D, the free site needs no login and offers bilingual Hindi and English topic notes, previous-year-pattern questions, and 84 offline CBT mock tests built around real exam interfaces. Paid packs start at ₹99 and include both Hindi and English PDFs.',
+    status: '6 national exams live in Hindi and English (SSC CGL, CHSL, MTS, GD, RRB NTPC and Group D) with 84 free CBT mocks.',
     action: 'Open Ekpanna',
     links: [
       {
@@ -159,7 +159,7 @@ export const PROJECTS: Project[] = [
       src: '/work/ekpanna.webp',
       width: 1440,
       height: 900,
-      alt: 'The Ekpanna homepage in English mode covering SSC GD, RRB Group D, SSC MTS and SSC CHSL with free offline study and one-page A4 revision packs.',
+      alt: 'The Ekpanna homepage in English mode covering 6 SSC and RRB exams with free offline study and one-page A4 revision packs.',
       tone: 'light',
     },
   },
