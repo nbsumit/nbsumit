@@ -193,9 +193,9 @@ export function App() {
     );
     engine.current = space;
     const syncPause = () => space.pause(isPaused());
-    // The opening always plays; a remembered pause takes hold once it is over.
     const stopPause = onPause(syncPause);
-    if (deepLink) syncPause();
+    // The opening flies in regardless; a remembered pause is where it comes to rest.
+    syncPause();
 
     // The page's length decides how far the deep field drifts.
     const root = document.documentElement;
@@ -362,13 +362,10 @@ export function App() {
     const root = document.documentElement;
     root.classList.remove('is-locked');
     root.classList.add('is-open');
-    const settle = isPaused() ? window.setTimeout(() => engine.current?.pause(isPaused()), 2600) : 0;
     const id = decodeURIComponent(window.location.hash.replace('#', ''));
-    if (id && id !== 'top') {
-      const el = document.getElementById(id);
-      requestAnimationFrame(() => el?.scrollIntoView({ block: 'start' }));
-    }
-    return () => window.clearTimeout(settle);
+    if (!id || id === 'top') return;
+    const el = document.getElementById(id);
+    requestAnimationFrame(() => el?.scrollIntoView({ block: 'start' }));
   }, [phase]);
 
   const onSkip = (e: MouseEvent<HTMLAnchorElement>) => {

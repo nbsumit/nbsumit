@@ -89,7 +89,8 @@ export type SpaceEngine = {
   lift: () => void;
   /** Scatter sparks at a screen point. Touch sparks are bigger. */
   burst: (x: number, y: number, touch?: boolean) => void;
-  /** Hold everything that moves by itself. Scrolling still redraws the sky. */
+  /** Stop what moves by itself. Whatever a visitor does (jump, throttle, stardust,
+   *  parallax, scroll) still plays, and then the sky comes to rest. */
   pause: (on: boolean) => void;
   /** Longest scroll distance of the page, for placing the deep field. */
   extent: (max: number) => void;
@@ -263,7 +264,10 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
   let cyScreen = 0;
   let maxScroll = 0;
   let maxShown = 0;
-  let still = opts.reducedMotion;
+  const still = opts.reducedMotion;
+  let paused = false;
+  // Twinkle and shooting stars keep their own time, so a pause never skips them.
+  let clock = performance.now() / 1000;
   let rawScroll = window.scrollY;
   let scroll = rawScroll;
   let scrollV = 0;
@@ -434,7 +438,8 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     const dtMs = now - last;
     const dt = Math.min(0.05, Math.max(0, dtMs / 1000));
     last = now;
-    const t = now / 1000;
+    if (!paused) clock += dt;
+    const t = clock;
 
     // Scroll: read once per frame, eased so wheel steps become one long glide.
     const y = window.scrollY;
@@ -452,6 +457,7 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     else maxShown += (maxScroll - maxShown) * (1 - Math.exp(-dt * 3));
     const progress = Math.max(0, Math.min(1, scroll / Math.max(1, maxShown)));
 
+    const rest = paused ? 0 : CRUISE;
     if (!still) {
       if (holding) {
         const k = Math.min(1, (now - holdStart) / 1700);
@@ -460,13 +466,14 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
         charge *= Math.exp(-dt * 7);
       }
       boost *= Math.exp(-dt * 1.4);
-      if (now > warpUntil) target = CRUISE;
+      if (now > warpUntil) target = rest;
       let goal = target;
-      if (holding) goal = Math.max(goal, CRUISE + charge * 0.4 * (LIGHTSPEED - CRUISE));
-      goal = Math.max(goal, CRUISE + Math.max(0, boost) * 0.85 * (LIGHTSPEED - CRUISE));
+      if (holding) goal = Math.max(goal, rest + charge * 0.4 * (LIGHTSPEED - CRUISE));
+      goal = Math.max(goal, rest + Math.max(0, boost) * 0.85 * (LIGHTSPEED - CRUISE));
       // Moving through the page also moves you forward, a little.
-      goal = Math.max(goal, CRUISE + Math.min(0.11, Math.abs(scrollV) / 26000) * (LIGHTSPEED - CRUISE));
-      const ease = goal > speed ? 5 : arrived ? 1.6 : 2.4;
+      if (!paused) goal = Math.max(goal, CRUISE + Math.min(0.11, Math.abs(scrollV) / 26000) * (LIGHTSPEED - CRUISE));
+      // Coming to rest on a pause is quicker than drifting out of a jump.
+      const ease = goal > speed ? 5 : paused && speed < CRUISE * 2 ? 6 : arrived ? 1.6 : 2.4;
       speed += (goal - speed) * (1 - Math.exp(-dt * ease));
     }
     const lean = 1 - Math.exp(-dt * 7.5);
@@ -480,7 +487,7 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     opts.onFrame?.({ px, py, warp, charge, near, scroll, calm, progress });
 
     // Measure only while cruising, and only step down.
-    if (arrived && warp < 0.05 && !holding && level < 2 && dtMs < 100) {
+    if (arrived && !paused && warp < 0.05 && !holding && level < 2 && dtMs < 100) {
       frameEma += (dtMs - frameEma) * 0.04;
       if (dtMs > 4) quickest = Math.min(quickest, dtMs);
       probe += dt;
@@ -613,7 +620,7 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     ctx.globalAlpha = 1;
 
     // Shooting stars, only once we are cruising.
-    if (!still && arrived && warp < 0.05) {
+    if (!still && !paused && arrived && warp < 0.05) {
       if (nextMeteor === 0) nextMeteor = t + 3 + Math.random() * 3;
       if (t > nextMeteor) {
         launchMeteor();
@@ -680,7 +687,17 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
       dustCtx.globalCompositeOperation = 'source-over';
     }
 
-    const moving = !still || motes.length || meteors.length;
+    // While paused, run only until the last thing the visitor did has played out.
+    const unsettled = () =>
+      holding ||
+      now < warpUntil ||
+      charge > 0.002 ||
+      Math.abs(boost) > 0.004 ||
+      speed > CRUISE * 0.01 ||
+      Math.abs(tx - px) + Math.abs(ty - py) + Math.abs(nearTarget - near) > 0.004 ||
+      Math.abs(rawScroll - scroll) + Math.abs(maxScroll - maxShown) > 0.5 ||
+      Math.abs(scrollV) > 4;
+    const moving = motes.length || meteors.length || (!still && (!paused || unsettled()));
     raf = alive && !document.hidden && moving ? requestAnimationFrame(frame) : 0;
   };
 
@@ -723,11 +740,12 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     if (still) return;
     target = LIGHTSPEED * power;
     warpUntil = performance.now() + ms;
+    wake();
   };
 
   resize();
   window.addEventListener('resize', resize);
-  // Only matters while still: otherwise the loop is already running.
+  // Only matters while at rest: otherwise the loop is already running.
   window.addEventListener('scroll', wake, { passive: true });
   document.addEventListener('visibilitychange', onVisibility);
   wake();
@@ -744,6 +762,7 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
         if (!holding) {
           holding = true;
           holdStart = performance.now();
+          wake();
         }
         return charge;
       }
@@ -756,13 +775,16 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
     nudge(amount) {
       if (still) return;
       boost = Math.max(-0.2, Math.min(1, boost + amount));
+      wake();
     },
     look(x, y) {
       tx = x;
       ty = y;
+      if (!still) wake();
     },
     focus(value) {
       nearTarget = Math.max(0, Math.min(1, value));
+      if (!still) wake();
     },
     trail(x, y) {
       if (still) return;
@@ -801,15 +823,8 @@ export function createSpace({ sky: canvas, deep, dust }: Layers, opts: Options):
       wake();
     },
     pause(on) {
-      still = on || opts.reducedMotion;
-      if (still) {
-        speed = opts.reducedMotion ? 0 : CRUISE;
-        boost = 0;
-        charge = 0;
-        scrollV = 0;
-        holding = false;
-        meteors.length = 0;
-      }
+      paused = on;
+      if (on) meteors.length = 0;
       wake();
     },
     extent(max) {

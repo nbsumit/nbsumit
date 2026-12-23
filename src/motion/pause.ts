@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { wake } from './ticker';
 
-/** One switch for everything that moves by itself, remembered between visits. */
+/** One switch for everything that moves by itself, remembered between visits.
+ *  Answers to the visitor (the jump, stardust, tilt, reveals) are not affected. */
 const KEY = 'nb:paused';
 const listeners = new Set<() => void>();
 
