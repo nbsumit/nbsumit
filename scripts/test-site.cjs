@@ -72,11 +72,28 @@ test('Site Invariants & Configuration QA', async (t) => {
       'gate-ce-mastery.webp',
     ];
     for (const f of workFiles) {
-      assert.ok(
-        fs.existsSync(path.join(rootDir, 'public', 'work', f)),
-        `Project screenshot public/work/${f} must exist`
-      );
+      for (const name of [f, f.replace('.webp', '-960.webp'), f.replace('.webp', '-2400.webp')]) {
+        assert.ok(
+          fs.existsSync(path.join(rootDir, 'public', 'work', name)),
+          `Project screenshot public/work/${name} must exist`
+        );
+      }
     }
+  });
+
+  await t.test('Project data is complete and matches its images', () => {
+    const data = fs.readFileSync(path.join(rootDir, 'src', 'data', 'projects.ts'), 'utf8');
+    const map = fs.readFileSync(path.join(rootDir, 'src', 'components', 'Orrery.tsx'), 'utf8');
+    const ids = [...data.matchAll(/^    id: '([^']+)',\n    name:/gm)].map((m) => m[1]);
+    assert.equal(ids.length, 8, 'All 8 projects must be listed');
+    for (const id of ids) {
+      assert.ok(data.includes(`src: '/work/${id}.webp'`), `${id} must use its own screenshot`);
+      assert.ok(new RegExp(`['"]?${id}['"]?: \\d`).test(map), `${id} must have a place on the orbit map`);
+    }
+    for (const [, src] of data.matchAll(/src: '(\/work\/[^']+)'/g)) {
+      assert.ok(fs.existsSync(path.join(rootDir, 'public', src)), `${src} must exist`);
+    }
+    assert.ok(!data.includes('PENDING'), 'No placeholder copy');
   });
 
   await t.test('Original brand logo and favicon assets exist', () => {

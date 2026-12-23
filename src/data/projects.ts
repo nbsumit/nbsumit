@@ -1,7 +1,8 @@
 /**
  * Public work shown on nbsumit.com.
  * To add a project later, append an item to PROJECTS and, if it needs a new
- * group, add that group to GROUPS. Copy and status should match the live site.
+ * group, add that group to GROUPS. Say what is free and what is sold.
+ * Keep every number something a visitor can see on the live site.
  */
 
 export type GroupId = 'software' | 'venture' | 'education';
@@ -19,26 +20,37 @@ export interface ProjectLink {
   href: string;
 }
 
+export interface Highlight {
+  value: string;
+  label: string;
+}
+
 export interface Project {
   id: string;
   name: string;
   group: GroupId;
+  /** Share of the row the card takes in the gallery. */
+  size: 'wide' | 'half' | 'third';
+  /** The product's own colour, for its light on the card and the orbit map. */
+  accent: string;
   domain: string;
   badge: string;
   url: string;
   summary: string;
   body: string;
-  /** What is true today, including anything that is only a direction. */
-  status: string;
+  /** Three facts, each visible on the live site. */
+  highlights: Highlight[];
   action: string;
   links?: ProjectLink[];
+  /** Also stored as name-960.webp and name-2400.webp for srcset. */
   image: ProjectImage;
+  /** A close crop for the smaller cards, where a whole window is unreadable. */
+  thumb?: { src: string; alt: string };
 }
 
-export const GROUPS: { id: GroupId; index: string; title: string; shortLabel: string; intro?: string }[] = [
+export const GROUPS: { id: GroupId; title: string; shortLabel: string; intro?: string }[] = [
   {
     id: 'software',
-    index: '01',
     title: 'Independent software',
     shortLabel: 'Software',
     intro:
@@ -46,18 +58,16 @@ export const GROUPS: { id: GroupId; index: string; title: string; shortLabel: st
   },
   {
     id: 'venture',
-    index: '02',
     title: 'Products and ventures',
     shortLabel: 'Products',
     intro: 'Practical web tools for small businesses and everyday job applications, built to stay fast and direct.',
   },
   {
     id: 'education',
-    index: '03',
     title: 'Education',
     shortLabel: 'Education',
     intro:
-      'Open study portals, timed exam-authentic mock tests, and concise one-page revision sheets across Indian competitive exams and GATE.',
+      'Free study sites with notes, past questions and timed mock tests, and affordable revision sheets, for Indian exams from SSC and Railways to GATE.',
   },
 ];
 
@@ -66,18 +76,25 @@ export const PROJECTS: Project[] = [
     id: 'orbis',
     name: 'Orbis',
     group: 'software',
+    size: 'wide',
+    accent: '#5ec4b0',
     domain: 'orbis.nbsumit.com',
     badge: 'v1.0 · Free',
     url: 'https://orbis.nbsumit.com/',
-    summary: 'A local-first GIS application in the browser, for geospatial data.',
-    body: 'Orbis 1.0.0 opens vector and raster data and follows the habits of a desktop GIS: layers, attribute tables, styling and classification, a processing toolbox with 158 tools, a raster calculator, a workflow canvas, Data Doctor, a tutorial centre, and print-ready maps. Files are read and processed on your own computer with no account.',
-    status: 'Version 1.0.0. Free to use.',
+    summary: 'A desktop-style GIS that runs in the browser, for maps, attribute tables and spatial analysis.',
+    body: 'Open shapefiles, GeoPackage, CSV and GeoTIFF files and work as in a desktop GIS, with layers, attribute tables, styling, a raster calculator, reusable workflows and print layouts. Files are read and processed on your computer, with no account. Orbis Agent runs an analysis step by step on the map, with a demo that needs no key. With your own AI key, it sends the model a layer summary and tool results.',
+    highlights: [
+      { value: '158', label: 'processing tools' },
+      { value: '11', label: 'workspaces, one project' },
+      { value: '45', label: 'step-by-step tutorials' },
+    ],
     action: 'Open Orbis',
+    links: [{ label: 'Tutorials', href: 'https://orbis.nbsumit.com/tutorial/' }],
     image: {
       src: '/work/orbis.webp',
       width: 1440,
       height: 900,
-      alt: 'The Orbis workspace in dark mode, with a classified ward map, an attribute table and a processing tool.',
+      alt: 'The Orbis workspace in dark mode, with a map of a sample district showing wards inside and outside a 20-minute hospital service area, a layers panel, and Orbis Agent results showing 82.3% of people served.',
       tone: 'dark',
     },
   },
@@ -85,18 +102,25 @@ export const PROJECTS: Project[] = [
     id: 'orbis3d',
     name: 'Orbis3D',
     group: 'software',
+    size: 'wide',
+    accent: '#d9a86c',
     domain: 'orbis3d.nbsumit.com',
-    badge: 'v1.0 · Open Source',
+    badge: 'v1.0 · Free',
     url: 'https://orbis3d.nbsumit.com/',
-    summary: '3D terrain analysis in the browser, in its own workspace.',
-    body: 'Orbis3D 1.0.0 sits beside Orbis. Open an elevation model and turn it into terrain you can light, colour and measure. It computes slope, aspect, hillshade, contours and profiles, tracks runoff and flood simulation, reads GeoTIFF, COG, ESRI ASCII Grid and SRTM, and exports 3D models or .orbx packages that reopen in Orbis.',
-    status: 'Version 1.0.0. Free and open source.',
+    summary: 'Turns elevation data into interactive 3D terrain you can measure, analyse and simulate in the browser.',
+    body: 'Open an elevation model and turn it into 3D terrain you can light, colour and measure. Orbis3D computes slope, aspect, hillshade, contours and elevation profiles, traces streams and watersheds, and runs runoff, flood and landslide models. It reads GeoTIFF, COG, ESRI ASCII Grid and SRTM, and exchanges projects with Orbis. After the first visit it also works offline.',
+    highlights: [
+      { value: '20', label: 'terrain analysis models' },
+      { value: '0.001°', label: 'slope match with GDAL' },
+      { value: '36', label: 'step-by-step tutorials' },
+    ],
     action: 'Open Orbis3D',
+    links: [{ label: 'Tutorials', href: 'https://orbis3d.nbsumit.com/tutorial/' }],
     image: {
       src: '/work/orbis3d.webp',
       width: 1440,
       height: 900,
-      alt: 'Orbis3D 1.0.0 showing a 3D terrain model of the Nanda Devi SRTM elevation data.',
+      alt: 'The Orbis3D workspace in dark mode, with 3D terrain of the Nanda Devi massif coloured by elevation, computed streams drawn in blue, and an elevation profile chart below.',
       tone: 'dark',
     },
   },
@@ -104,62 +128,93 @@ export const PROJECTS: Project[] = [
     id: 'bittyfy',
     name: 'Bittyfy',
     group: 'venture',
+    size: 'half',
+    accent: '#f3f1ea',
     domain: 'bittyfy.com',
     badge: 'Free + Prepaid',
     url: 'https://bittyfy.com',
-    summary: 'A digital presence and QR platform for small businesses.',
-    body: 'A page, a link and a QR code at an address you choose, such as bittyfy.com/yourname. Use it as a menu, a business profile or a list of links. Print the code once and change where it points any time while the printed card keeps working.',
-    status: 'Free pages never stop working and nothing auto-renews. Prepaid plans add custom styling and scan counts.',
+    summary: 'A page, links and print-ready QR codes for small businesses, at one simple address.',
+    body: 'A page, a link and a QR code at an address you choose, such as bittyfy.com/yourname. Build a menu, price list, visiting card, resume or business profile from a page template, then design cards, posters and stickers in Studio. Point a link somewhere new at any time and the printed code keeps working. Free pages and links never stop working, and scans are counted without tracking visitors.',
+    highlights: [
+      { value: '29', label: 'free print templates' },
+      { value: '5', label: 'page templates' },
+      { value: 'Never', label: 'auto-renews' },
+    ],
     action: 'Open Bittyfy',
+    links: [
+      { label: 'Print studio', href: 'https://bittyfy.com/features/studio' },
+    ],
     image: {
       src: '/work/bittyfy.webp',
       width: 1440,
       height: 900,
-      alt: 'The Bittyfy homepage, with a named link and a QR code ready to print.',
+      alt: 'The Bittyfy Studio page in dark theme, with the headline Print it once. Change where it goes any time, a green and cream café table card with a QR code, and the top of a row of print templates.',
       tone: 'dark',
+    },
+    thumb: {
+      src: '/work/bittyfy-close.webp',
+      alt: 'A green and cream café table card with a QR code to scan for the menu, made in Bittyfy Studio.',
     },
   },
   {
     id: 'applyready',
     name: 'ApplyReady',
     group: 'venture',
+    size: 'half',
+    accent: '#a5a2ff',
     domain: 'applyready.in',
     badge: 'Free · Open Source',
     url: 'https://applyready.in',
-    summary: 'Free browser tools for resumes and job-application documents.',
-    body: 'A clean resume builder paired with utilities that prepare photos, signatures and PDFs to the exact pixel dimensions and KB limits a portal asks for, plus merge, split and compress tools. Everything runs locally in the browser with no uploads, no account and no ads.',
-    status: 'Free and open source forever.',
+    summary: 'Free, open-source tools for resumes, photos, signatures and PDFs, run entirely in the browser.',
+    body: 'A resume builder with 15 single-column templates, plus image tools that bring a photo or signature to the exact pixel size and KB limit a form asks for. Merge, split, reorder and compress PDFs, process photos in batches, or keep each applicant\'s files apart in temporary workspaces. Everything runs in the browser, with no uploads, no account and no ads.',
+    highlights: [
+      { value: '15', label: 'resume templates' },
+      { value: '10', label: 'PDF tools' },
+      { value: '8', label: 'image tools' },
+    ],
     action: 'Open ApplyReady',
+    links: [
+      { label: 'Resume builder', href: 'https://applyready.in/resume.html' },
+      { label: 'Source code', href: 'https://github.com/nbsumit/applyready' },
+    ],
     image: {
       src: '/work/applyready.webp',
       width: 1440,
       height: 900,
-      alt: 'The ApplyReady homepage, with the resume builder and image and PDF tools.',
+      alt: 'The ApplyReady resume builder in dark theme, with a list of resume templates on the left and a live preview of a sample resume in the Classic Professional template on the right.',
       tone: 'dark',
+    },
+    thumb: {
+      src: '/work/applyready-close.webp',
+      alt: 'A sample resume in the Classic Professional template, in the ApplyReady live preview.',
     },
   },
   {
     id: 'ekpanna',
     name: 'Ekpanna',
     group: 'education',
+    size: 'wide',
+    accent: '#ffb547',
     domain: 'ekpanna.com',
-    badge: '6 Exams · Hindi + English',
+    badge: '44 Exams · Hindi + English',
     url: 'https://ekpanna.com',
-    summary: 'One-page revision sheets and free offline exam prep for Indian competitive exams.',
-    body: 'Ekpanna pairs a free, zero-ad study portal with affordable one-page A4 revision sheet packs. Live across SSC CGL, SSC CHSL, SSC MTS, SSC GD 2027, RRB NTPC and RRB Group D, the free site needs no login and offers bilingual Hindi and English topic notes, previous-year-pattern questions, and 84 offline CBT mock tests built around real exam interfaces. Paid packs start at ₹99 and include both Hindi and English PDFs.',
-    status: '6 national exams live in Hindi and English (SSC CGL, CHSL, MTS, GD, RRB NTPC and Group D) with 84 free CBT mocks.',
+    summary: 'One-page revision sheets, free notes and offline mock tests for 44 Indian exams, in Hindi and English.',
+    body: 'Ekpanna puts each exam topic on one A4 page. The free study site covers 44 exam editions, from SSC, Railways and state police to school boards, NEET, JEE, UPSC and GATE. Its CBT mock tests keep working offline once open, it needs no login, and it shows no ads. All 44 also have paid revision sheet PDFs from ₹99 per subject, in Hindi and English (English only for GATE).',
+    highlights: [
+      { value: '44', label: 'exam editions live' },
+      { value: '2,613', label: 'free topic notes' },
+      { value: '527', label: 'free CBT mock tests' },
+    ],
     action: 'Open Ekpanna',
     links: [
-      {
-        label: 'Free notes & mocks',
-        href: 'https://static.ekpanna.com/',
-      },
+      { label: 'Free notes & mocks', href: 'https://static.ekpanna.com/' },
+      { label: 'Revision sheet store', href: 'https://ekpanna.com/store/' },
     ],
     image: {
       src: '/work/ekpanna.webp',
       width: 1440,
       height: 900,
-      alt: 'The Ekpanna homepage in English mode covering 6 SSC and RRB exams with free offline study and one-page A4 revision packs.',
+      alt: 'The Ekpanna free study home page in English, with the headline One page, one topic, a list showing 44 live editions, 2613 free notes and 527 CBT mocks, and a sample A4 revision sheet on geometry and mensuration.',
       tone: 'light',
     },
   },
@@ -167,75 +222,98 @@ export const PROJECTS: Project[] = [
     id: 'gate-cs-mastery',
     name: 'GATE CS Mastery',
     group: 'education',
+    size: 'third',
+    accent: '#8fd3a0',
     domain: 'gatecsmastery.com',
-    badge: 'Free Study + Sheets',
+    badge: 'Free Labs + Mocks',
     url: 'https://gatecsmastery.com',
-    summary: 'Comprehensive study material and cheat sheets for GATE Computer Science.',
-    body: 'Subject-wise cheat sheets and formula sheets cover the syllabus with full page previews before you buy. The companion study site is free and needs no account: 226 short notes, 1,690 previous year questions from 2011 to 2026 with worked solutions, and 210 timed mock tests including past papers.',
-    status: 'Notes, past questions and 210 mock tests are free. Cheat sheets and formula sheets are sold.',
+    summary: 'Free interactive labs, notes and mock tests for GATE Computer Science, with revision PDFs sold separately.',
+    body: 'The free study site needs no account. Its interactive labs run a real simulation step by step, beside 226 short notes, previous year questions from 2011 to 2026 with worked solutions, and timed mock tests. The store sells cheat sheets and formula sheets for all 12 subjects, practice sheets and a 30-day workbook, with sample pages to view before buying.',
+    highlights: [
+      { value: '86', label: 'interactive labs' },
+      { value: '1,690', label: 'solved questions' },
+      { value: '323', label: 'timed mocks' },
+    ],
     action: 'Open GATE CS Mastery',
     links: [
-      {
-        label: 'Free study material',
-        href: 'https://static.gatecsmastery.com/',
-      },
+      { label: 'Free study material', href: 'https://static.gatecsmastery.com/' },
+      { label: 'Learning lab', href: 'https://static.gatecsmastery.com/learn/' },
     ],
     image: {
       src: '/work/gate-cs-mastery.webp',
       width: 1440,
       height: 900,
-      alt: 'The free GATE CS study site, with short notes, previous year questions and mock tests.',
+      alt: 'The CPU scheduling lab on GATE CS Mastery in dark mode, with four processes in a table and a coloured Gantt chart of when each one runs, beside a list of ten lesson stages.',
       tone: 'dark',
+    },
+    thumb: {
+      src: '/work/gate-cs-mastery-close.webp',
+      alt: 'A coloured Gantt chart from the CPU scheduling lab, showing when each of four processes runs and when it finishes.',
     },
   },
   {
     id: 'gate-da-mastery',
     name: 'GATE DA Mastery',
     group: 'education',
+    size: 'third',
+    accent: '#5fc9b4',
     domain: 'da.gatecsmastery.com',
-    badge: '100% Free · 75 Mocks',
+    badge: 'Free Notes + Mocks',
     url: 'https://da.gatecsmastery.com/',
-    summary: 'Free short notes and timed mock tests for GATE Data Science and AI.',
-    body: 'Built for GATE Data Science and Artificial Intelligence with no login and no paywall: 8 official syllabus subjects, 67 concise short notes with formulas and common exam traps, 3 official GATE DA past papers (2024 to 2026), and 75 timed mock tests with authentic GATE marking. Scores stay privately in your browser.',
-    status: '67 short notes and 75 timed mock tests are free and live. Dedicated DA cheat sheets planned.',
+    summary: 'Free short notes and 284 timed mock tests for GATE Data Science and Artificial Intelligence.',
+    body: 'All study material on the site is free and needs no account: concise short notes, and timed mock tests with GATE marking and a worked solution for every question. The tests include the 3 official papers from 2024 to 2026 and 25 full-length mocks. Cheat sheet packs and practice books for all 8 subjects are sold separately on gatecsmastery.com.',
+    highlights: [
+      { value: '284', label: 'timed mocks' },
+      { value: '67', label: 'short notes' },
+      { value: '8', label: 'subjects' },
+    ],
     action: 'Open GATE DA',
     links: [
-      {
-        label: 'GATE CS site',
-        href: 'https://gatecsmastery.com/',
-      },
+      { label: 'DA cheat sheets', href: 'https://gatecsmastery.com/da/' },
     ],
     image: {
       src: '/work/gate-da-mastery.webp',
       width: 1440,
       height: 900,
-      alt: 'The free GATE DA study portal in dark mode, featuring 8 subjects, 67 short notes and 75 timed mock tests.',
+      alt: 'The GATE DA mock tests page in dark mode, stating 284 timed tests, with five cards for full-length, previous year, topic-wise, subject-wise and multi-subject tests.',
       tone: 'dark',
+    },
+    thumb: {
+      src: '/work/gate-da-mastery-close.webp',
+      alt: 'Three kinds of GATE DA mock test: 25 full-length tests, 3 previous year papers and 188 topic-wise tests.',
     },
   },
   {
     id: 'gate-ce-mastery',
     name: 'GATE Civil Mastery',
     group: 'education',
+    size: 'third',
+    accent: '#c5d86d',
     domain: 'gatecemastery.com',
     badge: 'Free Practice + Sheets',
     url: 'https://gatecemastery.com',
-    summary: 'Syllabus-aligned cheat sheets and free practice for GATE Civil Engineering.',
-    body: 'Organised by the official GATE CE 2027 syllabus across 14 subject cheat sheet packs, 13 formula sheets and workbooks with page previews before buying. The free companion practice site is live with no account: 178 short notes, 1,820 previous year questions, 28 past papers and 291 timed mock tests.',
-    status: 'Cheat sheets, formula sheets, 178 free short notes, 1,820 PYQs and 291 mock tests are live.',
+    summary: 'Free timed tests, notes and past papers for GATE Civil Engineering, with revision sheets sold separately.',
+    body: 'The free practice site needs no account. It has 178 short notes, previous year questions with solutions and timed GATE mock tests, plus 80 UPSC ESE and 40 SSC JE practice papers. The store sells 14 cheat sheet packs, 13 formula sheets and 12 practice books built from past ESE and state AE questions, each with sample pages.',
+    highlights: [
+      { value: '691', label: 'timed mocks' },
+      { value: '1,820', label: 'solved questions' },
+      { value: '28', label: 'past papers' },
+    ],
     action: 'Open GATE Civil Mastery',
     links: [
-      {
-        label: 'Free practice & PYQs',
-        href: 'https://static.gatecemastery.com/',
-      },
+      { label: 'Free practice & PYQs', href: 'https://static.gatecemastery.com/' },
+      { label: 'Practice books', href: 'https://gatecemastery.com/practice-books' },
     ],
     image: {
       src: '/work/gate-ce-mastery.webp',
       width: 1440,
       height: 900,
-      alt: 'The GATE Civil Mastery homepage, with cheat sheet packs organised by subject.',
+      alt: 'A free short note on GATE Civil Mastery in dark mode, with a diagram of the moment-area theorems: the elastic curve of a beam above its M/EI diagram, beside a list of the sections of the page.',
       tone: 'dark',
+    },
+    thumb: {
+      src: '/work/gate-ce-mastery-close.webp',
+      alt: 'A diagram of the moment-area theorems: the elastic curve of a beam above its M/EI diagram.',
     },
   },
 ];

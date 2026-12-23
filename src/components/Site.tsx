@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState, type SVGProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type SVGProps } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Copy, Maximize2, X } from 'lucide-react';
 import { SITE } from '../config/site';
 import { SOCIALS, type SocialLink } from '../config/socials';
 import { GROUPS, PROJECTS, type GroupId, type Project } from '../data/projects';
+import { useCardTilt, useReveal, useScrollProgress } from '../motion/hooks';
+import { clamp01 } from '../motion/ticker';
+import { Ascent } from './Ascent';
 import { Mark } from './Nav';
+import { MotionToggle } from './MotionToggle';
+import { Orrery } from './Orrery';
 
 type FilterId = 'all' | GroupId;
 
@@ -92,9 +98,40 @@ function External({ href, primary = false, children }: { href: string; primary?:
   );
 }
 
-function ProjectCard({ project, onInspect }: { project: Project; onInspect: (project: Project) => void }) {
+/** Each screenshot is stored at three widths: name-960, name (1440) and name-2400. */
+const srcSet = (src: string) => {
+  const base = src.replace(/\.webp$/, '');
+  return `${base}-960.webp 960w, ${src} 1440w, ${base}-2400.webp 2400w`;
+};
+
+const SIZES: Record<Project['size'], string> = {
+  wide: '(max-width: 859px) calc(100vw - 4rem), (max-width: 1180px) 54vw, 640px',
+  half: '(max-width: 859px) calc(100vw - 4rem), (max-width: 1180px) 45vw, 530px',
+  third: '(max-width: 859px) calc(100vw - 4rem), (max-width: 1080px) 45vw, 345px',
+};
+
+const TILT: Record<Project['size'], number> = { wide: 1.3, half: 2.2, third: 3 };
+
+function ProjectCard({
+  project,
+  order,
+  onInspect,
+}: {
+  project: Project;
+  order: number;
+  onInspect: (project: Project) => void;
+}) {
+  const [more, setMore] = useState(false);
   return (
-    <article className="project-card" id={project.id}>
+    // The slot holds the anchor and never moves, so a link lands in the right
+    // place even while the card inside it is still arriving.
+    <div
+      className={`card-slot is-${project.size}`}
+      id={project.id}
+      style={{ '--glow': project.accent, '--order': order } as CSSProperties}
+    >
+    <article className="project-card" data-reveal="" data-tilt={TILT[project.size]}>
+      <span className="card-light" aria-hidden="true" />
       <div className="shot-shell">
         <button
           type="button"
@@ -103,10 +140,13 @@ function ProjectCard({ project, onInspect }: { project: Project; onInspect: (pro
           aria-label={`Inspect ${project.name} screenshot in full view`}
         >
           <img
-            src={project.image.src}
+            src={project.thumb?.src ?? project.image.src}
+            srcSet={project.thumb ? undefined : srcSet(project.image.src)}
+            sizes={project.thumb ? undefined : SIZES[project.size]}
             width={project.image.width}
             height={project.image.height}
-            alt={project.image.alt}
+            alt={project.thumb?.alt ?? project.image.alt}
+            loading="lazy"
             decoding="async"
           />
           <span className="shot-caption" aria-hidden="true">
@@ -125,8 +165,27 @@ function ProjectCard({ project, onInspect }: { project: Project; onInspect: (pro
           <span className="project-badge">{project.badge}</span>
         </div>
         <p className="summary">{project.summary}</p>
-        <p className="project-body">{project.body}</p>
-        <p className="status">{project.status}</p>
+        <p className={more ? 'project-body is-full' : 'project-body'} id={`${project.id}-more`}>
+          {project.body}
+        </p>
+        <button
+          type="button"
+          className="more-btn"
+          aria-expanded={more}
+          aria-controls={`${project.id}-more`}
+          onClick={() => setMore((v) => !v)}
+        >
+          {more ? 'Show less' : 'Read more'}
+          <span className="sr-only"> about {project.name}</span>
+        </button>
+        <dl className="highlights">
+          {project.highlights.map((item) => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
         <div className="actions">
           <External href={project.url} primary>
             {project.action}
@@ -139,6 +198,35 @@ function ProjectCard({ project, onInspect }: { project: Project; onInspect: (pro
         </div>
       </div>
     </article>
+    </div>
+  );
+}
+
+const BELIEF =
+  "I believe technology should make life easier, knowledge more accessible, and opportunities less dependent on someone's financial circumstances.".split(
+    ' ',
+  );
+
+/** The belief lights up word by word as it is scrolled into reading position. */
+function Belief() {
+  const ref = useRef<HTMLQuoteElement>(null);
+  const light = useCallback((p: number) => {
+    const words = ref.current?.querySelectorAll<HTMLElement>('.word');
+    words?.forEach((word, i) => {
+      const lit = clamp01((p * (words.length + 5) - i) / 5);
+      word.style.opacity = (0.44 + 0.56 * lit).toFixed(3);
+    });
+  }, []);
+  useScrollProgress(ref, 0.9, 0.58, light);
+
+  return (
+    <blockquote ref={ref} className="belief">
+      {BELIEF.map((word, i) => (
+        <span key={i}>
+          <span className="word">{word}</span>{' '}
+        </span>
+      ))}
+    </blockquote>
   );
 }
 
@@ -158,9 +246,16 @@ function Lightbox({
   onNext: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Focus moves in on open and back to where it was on close.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
-    closeRef.current?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
@@ -168,6 +263,20 @@ function Lightbox({
       if (e.key === 'Escape') onClose();
       else if (e.key === 'ArrowLeft') onPrev();
       else if (e.key === 'ArrowRight') onNext();
+      else if (e.key === 'Tab') {
+        const stops = dialogRef.current?.querySelectorAll<HTMLElement>('a, button');
+        if (!stops?.length) return;
+        const first = stops[0];
+        const final = stops[stops.length - 1];
+        const at = document.activeElement;
+        if (e.shiftKey && at === first) {
+          e.preventDefault();
+          final.focus();
+        } else if (!e.shiftKey && at === final) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => {
@@ -176,8 +285,10 @@ function Lightbox({
     };
   }, [onClose, onPrev, onNext]);
 
-  return (
+  // Outside main, so it covers the navigation and the stardust.
+  return createPortal(
     <div
+      ref={dialogRef}
       className="lightbox"
       role="dialog"
       aria-modal="true"
@@ -217,9 +328,11 @@ function Lightbox({
           </div>
         </div>
 
-        <figure className={`lightbox-frame${project.image.tone === 'light' ? ' is-light-shot' : ''}`}>
+        <figure key={project.id} className={`lightbox-frame${project.image.tone === 'light' ? ' is-light-shot' : ''}`}>
           <img
             src={project.image.src}
+            srcSet={srcSet(project.image.src)}
+            sizes="min(calc(100vw - 2rem), 70rem)"
             width={project.image.width}
             height={project.image.height}
             alt={project.image.alt}
@@ -227,9 +340,12 @@ function Lightbox({
         </figure>
         <p className="lightbox-summary">{project.summary}</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
+const COUNT: Record<number, string> = { 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Eleven', 12: 'Twelve' };
 
 export function Site() {
   const [filter, setFilter] = useState<FilterId>('all');
@@ -243,11 +359,15 @@ export function Site() {
     if (idx >= 0) setInspectIndex(idx);
   };
 
-  const closeInspect = () => setInspectIndex(null);
-  const prevInspect = () =>
-    setInspectIndex((curr) => (curr === null ? null : (curr - 1 + PROJECTS.length) % PROJECTS.length));
-  const nextInspect = () =>
-    setInspectIndex((curr) => (curr === null ? null : (curr + 1) % PROJECTS.length));
+  const closeInspect = useCallback(() => setInspectIndex(null), []);
+  const prevInspect = useCallback(
+    () => setInspectIndex((curr) => (curr === null ? null : (curr - 1 + PROJECTS.length) % PROJECTS.length)),
+    [],
+  );
+  const nextInspect = useCallback(
+    () => setInspectIndex((curr) => (curr === null ? null : (curr + 1) % PROJECTS.length)),
+    [],
+  );
 
   const copyEmail = async () => {
     try {
@@ -259,33 +379,28 @@ export function Site() {
     }
   };
 
+  const workRef = useRef<HTMLDivElement>(null);
+  useReveal(filter);
+  useCardTilt(workRef);
+
+  // From the orbit map: show everything again, then go to the project.
+  const [goTo, setGoTo] = useState<string | null>(null);
+  const showHidden = useCallback((id: string) => {
+    setFilter('all');
+    setGoTo(id);
+  }, []);
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-    if (!els.length) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-in');
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [filter]);
+    if (!goTo) return;
+    // Following the hash also moves :target and the place Tab continues from.
+    if (window.location.hash === `#${goTo}`) document.getElementById(goTo)?.scrollIntoView({ block: 'start' });
+    else window.location.hash = goTo;
+    setGoTo(null);
+  }, [goTo]);
 
   return (
     <>
       <section id="about" className="section" tabIndex={-1}>
         <div className="column">
-          <div className="section-kicker">
-            <span className="section-index">01</span>
-            <span>About</span>
-          </div>
           <div className="about-grid">
             <div className="about-main" data-reveal="">
               <h2>Building quiet, useful software on the open web.</h2>
@@ -331,23 +446,18 @@ export function Site() {
 
       <section id="projects" className="section">
         <div className="column">
-          <div className="section-kicker">
-            <span className="section-index">02</span>
-            <span>Selected Work</span>
-          </div>
           <div className="projects-header">
-            <div>
+            <div data-reveal="">
               <h2>Projects</h2>
               <p className="lede">
-                Eight live products across independent software, everyday tools, and exam education. Click any frame to
-                inspect it full-screen.
+                {COUNT[PROJECTS.length] ?? PROJECTS.length} live products across independent software, everyday tools, and
+                exam education. Click any frame to inspect it full-screen.
               </p>
             </div>
-            <div className="filter-bar" role="tablist" aria-label="Filter projects by category">
+            <div className="filter-bar" role="group" aria-label="Filter projects by category">
               <button
                 type="button"
-                role="tab"
-                aria-selected={filter === 'all'}
+                aria-pressed={filter === 'all'}
                 className={filter === 'all' ? 'filter-btn is-active' : 'filter-btn'}
                 onClick={() => setFilter('all')}
               >
@@ -360,8 +470,7 @@ export function Site() {
                   <button
                     key={group.id}
                     type="button"
-                    role="tab"
-                    aria-selected={filter === group.id}
+                    aria-pressed={filter === group.id}
                     className={filter === group.id ? 'filter-btn is-active' : 'filter-btn'}
                     onClick={() => setFilter(group.id)}
                   >
@@ -373,40 +482,38 @@ export function Site() {
             </div>
           </div>
 
+          <p className="sr-only" role="status">
+            {`Showing ${filter === 'all' ? PROJECTS.length : PROJECTS.filter((p) => p.group === filter).length} projects`}
+          </p>
+
+          <Orrery filter={filter} onHidden={showHidden} />
+
+          <div ref={workRef}>
           {visibleGroups.map((group) => {
             const items = PROJECTS.filter((project) => project.group === group.id);
             return (
               <div className="group" key={group.id}>
-                <div className="group-head">
-                  <div className="group-label">
-                    <span className="group-index">{group.index}</span>
-                    <h3 className="group-title">{group.title}</h3>
-                  </div>
+                <div className="group-head" data-reveal="">
+                  <h3 className="group-title">{group.title}</h3>
                   {group.intro && <p className="group-intro">{group.intro}</p>}
                 </div>
                 <div className="work-grid">
-                  {items.map((project) => (
-                    <ProjectCard key={project.id} project={project} onInspect={openInspect} />
+                  {items.map((project, order) => (
+                    <ProjectCard key={project.id} project={project} order={order} onInspect={openInspect} />
                   ))}
                 </div>
               </div>
             );
           })}
+          </div>
         </div>
       </section>
 
       <section id="philosophy" className="section">
-        <div className="column column-narrow" data-reveal="">
-          <div className="section-kicker">
-            <span className="section-index">03</span>
-            <span>Philosophy</span>
-          </div>
-          <h2>What guides the work</h2>
-          <blockquote className="belief">
-            I believe technology should make life easier, knowledge more accessible, and opportunities less dependent
-            on someone&apos;s financial circumstances.
-          </blockquote>
-          <div className="prose">
+        <div className="column column-narrow">
+          <h2 data-reveal="">What guides the work</h2>
+          <Belief />
+          <div className="prose" data-reveal="">
             <p>
               People should know their rights, and they should be able to reach useful knowledge, useful tools and real
               opportunities.
@@ -424,7 +531,7 @@ export function Site() {
             </p>
             <p>Technology and human values should work together. That is the standard I want the work to meet.</p>
           </div>
-          <p className="motto">
+          <p className="motto" data-reveal="">
             <span className="sr-only">Personal motto. </span>
             Be kind
           </p>
@@ -432,13 +539,9 @@ export function Site() {
       </section>
 
       <section id="vision" className="section">
-        <div className="column" data-reveal="">
-          <div className="section-kicker">
-            <span className="section-index">04</span>
-            <span>Looking Ahead</span>
-          </div>
+        <div className="column">
           <div className="vision-grid">
-            <div className="vision-copy">
+            <div className="vision-copy" data-reveal="">
               <h2>Longer horizon</h2>
               <div className="prose">
                 <p>
@@ -448,50 +551,21 @@ export function Site() {
                 </p>
               </div>
             </div>
-            <div className="vision-orbit" aria-hidden="true">
-              <svg viewBox="0 0 260 150" fill="none">
-                <ellipse
-                  cx="130"
-                  cy="78"
-                  rx="112"
-                  ry="36"
-                  transform="rotate(-11 130 78)"
-                  stroke="rgba(232, 237, 244, 0.16)"
-                  strokeWidth="1"
-                />
-                <ellipse
-                  cx="130"
-                  cy="78"
-                  rx="76"
-                  ry="24"
-                  transform="rotate(-11 130 78)"
-                  stroke="rgba(176, 198, 255, 0.14)"
-                  strokeWidth="0.9"
-                  strokeDasharray="3 5"
-                />
-                <circle cx="130" cy="78" r="14" fill="rgba(232, 237, 244, 0.08)" stroke="rgba(232, 237, 244, 0.24)" />
-                <circle cx="130" cy="78" r="3.5" fill="#eef2fa" />
-                <circle cx="222" cy="59" r="3" fill="#b0c6ff" />
-              </svg>
-            </div>
+            <Ascent />
           </div>
         </div>
       </section>
 
       <section id="connect" className="section">
-        <div className="column column-narrow" data-reveal="">
-          <div className="section-kicker">
-            <span className="section-index">05</span>
-            <span>Connect</span>
-          </div>
-          <h2>Write to me</h2>
-          <div className="prose">
+        <div className="column column-narrow">
+          <h2 data-reveal="">Write to me</h2>
+          <div className="prose" data-reveal="">
             <p>
               Write to me about a collaboration, a product, an idea, or a professional connection. Ordinary conversation
               is welcome too.
             </p>
           </div>
-          <div className="email-row">
+          <div className="email-row" data-reveal="">
             <a className="email-anchor" href={`mailto:${SITE.email}`}>
               {SITE.email}
             </a>
@@ -544,6 +618,7 @@ export function Footer() {
         <div className="foot-bottom">
           <p className="foot-motto">Be kind</p>
           <SocialList variant="inline" />
+          <MotionToggle />
           <p className="copy">&copy; {year} Sumit</p>
         </div>
       </div>

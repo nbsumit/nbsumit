@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { Footer, Site } from './components/Site';
 import { Nav } from './components/Nav';
 import { SITE } from './config/site';
+import { isPaused, onPause } from './motion/pause';
 import { createSpace, type SpaceEngine } from './space/engine';
 
 // The mark, as three strokes: the bowl of the b, its counter, and the n.
@@ -16,7 +17,8 @@ type Phase = 'load' | 'reveal' | 'idle';
 type Jump = { n: number; power: number };
 
 const SEEN_KEY = 'nb:arrived';
-const REVEAL_MS = 4200;
+/** The page opens this long after arrival. The mark keeps drawing meanwhile. */
+const REVEAL_MS = 2900;
 
 function reducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -85,12 +87,18 @@ const isActionKey = (key: string) => key === ' ' || key === 'Enter';
 export function App() {
   const [still] = useState(reducedMotion);
   const [deepLink] = useState(() => window.location.hash.length > 1);
-  const [phase, setPhase] = useState<Phase>(still || deepLink ? 'idle' : 'load');
-  const skipIntroRef = useRef(still || deepLink);
+  const direct = still || deepLink;
+  const [phase, setPhase] = useState<Phase>(direct ? 'idle' : 'load');
+  const skipIntroRef = useRef(direct);
   const [jump, setJump] = useState<Jump>({ n: 0, power: 0 });
 
-  const stageRef = useRef<HTMLElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const deepRef = useRef<HTMLCanvasElement>(null);
+  const skyRef = useRef<HTMLCanvasElement>(null);
+  const dustRef = useRef<HTMLCanvasElement>(null);
+  const nebulaRef = useRef<HTMLDivElement>(null);
+  const emberRef = useRef<HTMLDivElement>(null);
+  const lanternRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   const countRef = useRef<HTMLSpanElement>(null);
   const arcRef = useRef<SVGCircleElement>(null);
   const faceRef = useRef<SVGRadialGradientElement>(null);
@@ -103,15 +111,25 @@ export function App() {
 
   // Space engine, pointer parallax, stardust, throttle, tilt.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const root = document.documentElement.style;
+    const sky = skyRef.current;
+    const deep = deepRef.current;
+    const dust = dustRef.current;
+    const scene = sceneRef.current;
+    if (!sky || !deep || !dust || !scene) return;
     const moon = moonRef.current;
     const face = faceRef.current;
+    const rig = rigRef.current;
+    const nebula = nebulaRef.current;
+    const ember = emberRef.current;
+    const lantern = lanternRef.current;
+
     let radius = 0;
     let markSize = 1;
+    let W = window.innerWidth;
+    let H = window.innerHeight;
     const measure = () => {
-      const rig = rigRef.current;
+      W = window.innerWidth;
+      H = window.innerHeight;
       if (rig) {
         radius = (rig.querySelector<HTMLElement>('.orbit')?.offsetWidth ?? 0) / 2;
         markSize = rig.offsetWidth || 1;
@@ -119,75 +137,119 @@ export function App() {
     };
     measure();
     window.addEventListener('resize', measure);
-    const rig = rigRef.current;
     const observer = rig ? new ResizeObserver(measure) : null;
     if (rig && observer) observer.observe(rig);
-    const born = performance.now();
+    // The moon keeps its own clock, so a pause or a hidden tab never makes it skip.
+    let orbit = 0;
+    let seen = performance.now();
 
-    const space = createSpace(canvas, {
-      reducedMotion: still,
-      settled: deepLink && !still,
-      onFrame({ px, py, warp, charge, near }) {
-        root.setProperty('--px', px.toFixed(4));
-        root.setProperty('--py', py.toFixed(4));
-        root.setProperty('--warp', warp.toFixed(3));
-        root.setProperty('--charge', charge.toFixed(3));
-        root.setProperty('--near', near.toFixed(3));
-        if (face) {
+    // Write a style only when it changed enough to see. Custom properties go on
+    // the scene, not the document, so a frame never restyles the whole page.
+    const shown: Record<string, number> = {};
+    const changed = (key: string, value: number, by: number) => {
+      if (key in shown && Math.abs(shown[key] - value) < by) return false;
+      shown[key] = value;
+      return true;
+    };
+
+    const space = createSpace(
+      { sky, deep, dust },
+      {
+        reducedMotion: still,
+        settled: deepLink && !still,
+        onFrame({ px, py, warp, charge, near, scroll, calm, progress }) {
+          if (nebula) {
+            nebula.style.transform = `translate3d(${(px * -16).toFixed(2)}px, ${(py * -16 - progress * 90).toFixed(2)}px, 0)`;
+          }
+          if (lantern) {
+            lantern.style.transform = `translate3d(${(((px + 1) / 2) * W).toFixed(1)}px, ${(((py + 1) / 2) * H).toFixed(1)}px, 0)`;
+          }
+          if (changed('calm', calm, 0.004)) {
+            // Behind the text the sky steps back; the pointer's light steps in.
+            sky.style.opacity = (1 - calm * 0.4).toFixed(3);
+            if (lantern) lantern.style.opacity = (still ? 0 : calm).toFixed(3);
+          }
+          // The sky warms toward the end of the page.
+          const warm = Math.max(0, Math.min(1, (progress - 0.55) / 0.4));
+          if (ember && changed('warm', warm, 0.004)) ember.style.opacity = warm.toFixed(3);
+
+          const now = performance.now();
+          if (!isPaused()) orbit += Math.min(0.05, (now - seen) / 1000);
+          seen = now;
+          if (scroll > H * 1.05 && 'warp' in shown) return;
+          if (changed('warp', warp, 0.002)) scene.style.setProperty('--warp', warp.toFixed(3));
+          if (changed('charge', charge, 0.002)) scene.style.setProperty('--charge', charge.toFixed(3));
+          if (changed('near', near, 0.004)) scene.style.setProperty('--near', near.toFixed(3));
+          if (rig) rig.style.transform = `rotateX(${(py * -8).toFixed(3)}deg) rotateY(${(px * 10).toFixed(3)}deg)`;
           // Lit from wherever the pointer is, with a slight bias from above.
-          face.setAttribute('cx', (960 + px * 920).toFixed(0));
-          face.setAttribute('cy', (1180 - py * 920).toFixed(0));
-        }
-        if (moon) placeMoon(moon, radius, still ? 0.6 : (performance.now() - born) / 1000, px, py);
+          if (face && changed('fx', px, 0.01)) face.setAttribute('cx', (960 + px * 920).toFixed(0));
+          if (face && changed('fy', py, 0.01)) face.setAttribute('cy', (1180 - py * 920).toFixed(0));
+          if (moon) placeMoon(moon, radius, still ? 0.6 : orbit, px, py);
+        },
+        onQuality(level) {
+          document.documentElement.setAttribute('data-quality', String(level));
+        },
       },
-      onQuality(level) {
-        stageRef.current?.setAttribute('data-quality', String(level));
-      },
-    });
+    );
     engine.current = space;
+    const syncPause = () => space.pause(isPaused());
+    // The opening always plays; a remembered pause takes hold once it is over.
+    const stopPause = onPause(syncPause);
+    if (deepLink) syncPause();
 
-    let lastX = -1;
-    let lastY = -1;
+    // The page's length decides how far the deep field drifts.
+    const root = document.documentElement;
+    const extent = () => space.extent(root.scrollHeight - window.innerHeight);
+    const length = new ResizeObserver(extent);
+    length.observe(document.body);
+    extent();
+
+    const isOpen = () => root.classList.contains('is-open');
+    const overHero = () => window.scrollY < H * 0.9;
+
     let dragY = -1;
     const onMove = (e: globalThis.PointerEvent) => {
-      const W = window.innerWidth;
-      const H = window.innerHeight;
       space.look((e.clientX / W) * 2 - 1, (e.clientY / H) * 2 - 1);
-      const dist = Math.hypot(e.clientX - W / 2, e.clientY - H / 2);
-      space.focus(1 - dist / (markSize * 1.1));
+      if (overHero()) {
+        const lift = isOpen() ? H * 0.075 : 0;
+        const dist = Math.hypot(e.clientX - W / 2, e.clientY - (H / 2 - lift - window.scrollY));
+        space.focus(1 - dist / (markSize * 1.1));
+      } else {
+        space.focus(0);
+      }
       if (e.pointerType === 'mouse') {
-        if (Math.hypot(e.clientX - lastX, e.clientY - lastY) > 7) {
-          space.trail(e.clientX, e.clientY);
-          lastX = e.clientX;
-          lastY = e.clientY;
-        }
-      } else if (
-        e.pointerType === 'touch' &&
-        dragY >= 0 &&
-        phaseRef.current !== 'load' &&
-        !document.documentElement.classList.contains('is-open')
-      ) {
+        space.trail(e.clientX, e.clientY);
+      } else if (e.pointerType === 'touch' && dragY >= 0 && phaseRef.current !== 'load' && !isOpen()) {
         // Dragging a finger up the sky is the throttle, only during the opening.
         space.nudge((dragY - e.clientY) / 420);
         dragY = e.clientY;
       }
     };
-    const onLeave = () => {
+    const onLeave = (e: globalThis.PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       space.look(0, 0);
       space.focus(0);
+      space.lift();
     };
     const onDown = (e: globalThis.PointerEvent) => {
-      if (logoRef.current?.contains(e.target as Node)) return;
-      if ((e.target as HTMLElement | null)?.closest?.('a, button')) return;
+      const target = e.target as HTMLElement | null;
+      if (logoRef.current?.contains(target)) return;
+      if (target?.closest?.('a, button, [role="dialog"]')) return;
+      const touch = e.pointerType !== 'mouse';
       if (e.pointerType === 'touch') dragY = e.clientY;
-      space.burst(e.clientX, e.clientY, e.pointerType !== 'mouse');
+      // A finger on the content is there to scroll, not to throw sparks.
+      if (touch && !overHero()) return;
+      space.burst(e.clientX, e.clientY, touch);
     };
-    const onUp = () => {
+    const onUp = (e: globalThis.PointerEvent) => {
       dragY = -1;
+      if (e.pointerType === 'touch') {
+        space.look(0, 0);
+        space.focus(0);
+      }
     };
     const onWheel = (e: WheelEvent) => {
-      if (phaseRef.current === 'load') return;
-      if (document.documentElement.classList.contains('is-open')) return;
+      if (phaseRef.current === 'load' || isOpen()) return;
       space.nudge(e.deltaY / 900);
     };
 
@@ -213,31 +275,27 @@ export function App() {
     const needsPermission =
       typeof (DeviceOrientationEvent as unknown as { requestPermission?: unknown }).requestPermission === 'function';
 
-    const stage = stageRef.current;
-    stage?.addEventListener('pointermove', onMove, { passive: true });
-    stage?.addEventListener('pointerdown', onDown, { passive: true });
-    stage?.addEventListener('pointerup', onUp, { passive: true });
-    stage?.addEventListener('pointercancel', onUp, { passive: true });
-    stage?.addEventListener('wheel', onWheel, { passive: true });
-    stage?.addEventListener('pointerleave', onLeave);
-    const visibility = new IntersectionObserver((entries) => {
-      space.setRunning(entries.some((entry) => entry.isIntersecting));
-    });
-    if (stage) visibility.observe(stage);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    window.addEventListener('wheel', onWheel, { passive: true });
+    root.addEventListener('pointerleave', onLeave);
     if (!needsPermission) window.addEventListener('deviceorientation', onTilt, { passive: true });
 
     return () => {
+      stopPause();
       space.destroy();
       engine.current = null;
       observer?.disconnect();
-      visibility.disconnect();
+      length.disconnect();
       window.removeEventListener('resize', measure);
-      stage?.removeEventListener('pointermove', onMove);
-      stage?.removeEventListener('pointerdown', onDown);
-      stage?.removeEventListener('pointerup', onUp);
-      stage?.removeEventListener('pointercancel', onUp);
-      stage?.removeEventListener('wheel', onWheel);
-      stage?.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('wheel', onWheel);
+      root.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('deviceorientation', onTilt);
     };
   }, [still, deepLink]);
@@ -284,8 +342,19 @@ export function App() {
 
   useEffect(() => {
     if (phase !== 'reveal') return;
-    const id = window.setTimeout(() => setPhase('idle'), REVEAL_MS);
-    return () => window.clearTimeout(id);
+    const open = () => setPhase('idle');
+    const id = window.setTimeout(open, REVEAL_MS);
+    // Anyone who already wants to scroll does not have to wait for the drawing.
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (['ArrowDown', 'PageDown', 'End', ' ', 'Tab'].includes(e.key)) open();
+    };
+    window.addEventListener('wheel', open, { passive: true, once: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('wheel', open);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [phase]);
 
   useEffect(() => {
@@ -293,10 +362,13 @@ export function App() {
     const root = document.documentElement;
     root.classList.remove('is-locked');
     root.classList.add('is-open');
+    const settle = isPaused() ? window.setTimeout(() => engine.current?.pause(isPaused()), 2600) : 0;
     const id = decodeURIComponent(window.location.hash.replace('#', ''));
-    if (!id || id === 'top') return;
-    const el = document.getElementById(id);
-    requestAnimationFrame(() => el?.scrollIntoView({ block: 'start' }));
+    if (id && id !== 'top') {
+      const el = document.getElementById(id);
+      requestAnimationFrame(() => el?.scrollIntoView({ block: 'start' }));
+    }
+    return () => window.clearTimeout(settle);
   }, [phase]);
 
   const onSkip = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -366,6 +438,17 @@ export function App() {
     release();
   };
 
+  // The arrival classes stay on once the page opens, so opening early never cuts
+  // the mark off halfway through its drawing.
+  const phaseClass = [
+    `is-${phase}`,
+    phase === 'idle' && !direct ? 'is-reveal' : '',
+    phase === 'idle' ? 'is-settled' : '',
+    still ? 'is-still' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const kicked = jump.n > 0;
   const shockStyle = { '--power': jump.power.toFixed(3) } as CSSProperties;
   const glyph = (
@@ -379,19 +462,23 @@ export function App() {
     <a className="skip" href="#about" onClick={onSkip}>
       Skip to content
     </a>
-    <Nav />
-    <main id="top">
-    <section ref={stageRef} className={`stage is-${phase}${still ? ' is-still' : ''}${phase === 'idle' ? ' is-settled' : ''}`} aria-label="Opening">
-
-      <div className="nebula" aria-hidden="true">
+    <div className={`cosmos ${phaseClass}`} aria-hidden="true">
+      <div ref={nebulaRef} className="nebula">
         <div className="cloud cloud-a" />
         <div className="cloud cloud-b" />
+        <div ref={emberRef} className="ember" />
       </div>
-      <canvas ref={canvasRef} className="sky" aria-hidden="true" />
-      <div className="vignette" aria-hidden="true" />
-      <div className="grain" aria-hidden="true" />
-
-      <div className="scene">
+      <div ref={lanternRef} className="lantern" />
+      <canvas ref={deepRef} className="deep" />
+      <canvas ref={skyRef} className="sky" />
+      <div className="vignette" />
+      <div className="grain" />
+    </div>
+    <canvas ref={dustRef} className="dust" aria-hidden="true" />
+    <Nav />
+    <main id="top">
+    <section className={`stage ${phaseClass}`} aria-label="Opening">
+      <div ref={sceneRef} className="scene">
         <span ref={moonRef} className="moon" aria-hidden="true" />
         <span className="halo" aria-hidden="true">
           <span className="halo-core" />

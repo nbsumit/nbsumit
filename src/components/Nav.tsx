@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { SITE } from '../config/site';
 
@@ -18,18 +18,21 @@ export function Mark({ className }: { className?: string }) {
 export function Nav() {
   const [open, setOpen] = useState(false);
   const [solid, setSolid] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const progressRef = useRef<HTMLSpanElement>(null);
   const [activeId, setActiveId] = useState<string>('');
   const panelId = useId();
 
   useEffect(() => {
     const ids = SITE.nav.map((item) => item.id);
 
-    const onScroll = () => {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
       const y = window.scrollY;
       setSolid(y > 28);
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+      const progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
 
       // Deterministic single-section spy: pick the last section whose top crossed 35% viewport height.
       const threshold = window.innerHeight * 0.35;
@@ -47,10 +50,16 @@ export function Nav() {
       setActiveId(current);
     };
 
-    onScroll();
+    // At most once per frame, however many scroll events arrive.
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
@@ -100,11 +109,7 @@ export function Nav() {
           ))}
         </nav>
       </div>
-      <span
-        className="nav-progress"
-        aria-hidden="true"
-        style={{ transform: `scaleX(${progress.toFixed(4)})` }}
-      />
+      <span ref={progressRef} className="nav-progress" aria-hidden="true" />
     </header>
   );
 }
