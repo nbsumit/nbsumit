@@ -8,7 +8,6 @@ import { useCardTilt, useReveal, useScrollProgress } from '../motion/hooks';
 import { clamp01 } from '../motion/ticker';
 import { Ascent } from './Ascent';
 import { Mark } from './Nav';
-import { MotionToggle } from './MotionToggle';
 import { Orrery } from './Orrery';
 
 type FilterId = 'all' | GroupId;
@@ -618,7 +617,6 @@ export function Footer() {
         <div className="foot-bottom">
           <p className="foot-motto">Be kind</p>
           <SocialList variant="inline" />
-          <MotionToggle />
           <p className="copy">&copy; {year} Sumit</p>
         </div>
       </div>
