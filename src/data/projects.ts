@@ -82,7 +82,7 @@ export const PROJECTS: Project[] = [
     badge: 'v1.0.1 · Free',
     url: 'https://orbis.nbsumit.com/',
     summary: 'A desktop-style GIS that runs in the browser, for maps, attribute tables and spatial analysis.',
-    body: 'Open shapefiles, GeoPackage, CSV and GeoTIFF files and work as in a desktop GIS, with layers, attribute tables, styling, a raster calculator, reusable workflows and print layouts. Files are read and processed on your computer, with no account, and projects exchange cleanly with Orbis3D and Orbis Studio through .orbx packages. Orbis Agent runs an analysis step by step on the map, with a demo that needs no key. With your own AI key, it sends the model a layer summary and tool results.',
+    body: 'Open shapefiles, GeoPackage, CSV, Parquet and GeoTIFF files and work as in a desktop GIS, with layers, attribute tables, styling, a raster calculator, spatial statistics, reusable workflows and print layouts. Files are read and processed on your computer, with no account, and projects exchange cleanly with Orbis3D and Orbis Studio through .orbx packages.',
     highlights: [
       { value: '158', label: 'processing tools' },
       { value: '11', label: 'workspaces, one project' },
@@ -94,7 +94,7 @@ export const PROJECTS: Project[] = [
       src: '/work/orbis.webp',
       width: 1440,
       height: 900,
-      alt: 'The Orbis workspace in dark mode, with a map of a sample district showing wards inside and outside a 20-minute hospital service area, a layers panel, and Orbis Agent results showing 82.3% of people served.',
+      alt: 'The Orbis workspace in dark mode, showing sample district wards styled with Fisher-Jenks graduated classes, roads and facilities layers on the left, styling controls on the right, and the attribute table below.',
       tone: 'dark',
     },
   },
