@@ -19,7 +19,8 @@ const LEAN = (-5 * Math.PI) / 180;
 /** Every body turns together, so the labels never run into each other. */
 const START: Record<string, number> = {
   orbis: 0.35,
-  orbis3d: 3.49,
+  orbis3d: 2.44,
+  'orbis-studio': 4.54,
   bittyfy: 1.95,
   applyready: 5.09,
   ekpanna: 0.95,

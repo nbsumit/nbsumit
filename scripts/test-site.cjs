@@ -43,6 +43,7 @@ test('Site Invariants & Configuration QA', async (t) => {
     assert.ok(content.includes('<title>Sumit | Independent Founder & Builder</title>'), 'Title must name Sumit');
     assert.ok(content.includes('https://orbis.nbsumit.com/'), 'Orbis URL must be in the document');
     assert.ok(content.includes('https://orbis3d.nbsumit.com/'), 'Orbis3D URL must be in the document');
+    assert.ok(content.includes('https://maps.nbsumit.com/'), 'Orbis Studio URL must be in the document');
     assert.ok(content.includes('https://bittyfy.com'), 'Bittyfy URL must be in the document');
     assert.ok(content.includes('https://applyready.in'), 'ApplyReady URL must be in the document');
     assert.ok(content.includes('https://ekpanna.com'), 'Ekpanna URL must be in the document');
@@ -60,10 +61,11 @@ test('Site Invariants & Configuration QA', async (t) => {
     assert.ok(!content.includes('\u2013'), 'No en dash in index.html');
   });
 
-  await t.test('All 8 project screenshots exist in public/work', () => {
+  await t.test('All 9 project screenshots exist in public/work', () => {
     const workFiles = [
       'orbis.webp',
       'orbis3d.webp',
+      'orbis-studio.webp',
       'bittyfy.webp',
       'applyready.webp',
       'ekpanna.webp',
@@ -85,7 +87,7 @@ test('Site Invariants & Configuration QA', async (t) => {
     const data = fs.readFileSync(path.join(rootDir, 'src', 'data', 'projects.ts'), 'utf8');
     const map = fs.readFileSync(path.join(rootDir, 'src', 'components', 'Orrery.tsx'), 'utf8');
     const ids = [...data.matchAll(/^    id: '([^']+)',\n    name:/gm)].map((m) => m[1]);
-    assert.equal(ids.length, 8, 'All 8 projects must be listed');
+    assert.equal(ids.length, 9, 'All 9 projects must be listed');
     for (const id of ids) {
       assert.ok(data.includes(`src: '/work/${id}.webp'`), `${id} must use its own screenshot`);
       assert.ok(new RegExp(`['"]?${id}['"]?: \\d`).test(map), `${id} must have a place on the orbit map`);

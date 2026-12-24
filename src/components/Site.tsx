@@ -518,8 +518,8 @@ export function Site() {
               opportunities.
             </p>
             <p>
-              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis and Orbis3D put
-              serious geospatial tools in any browser for free. ApplyReady stays free and open source. Ekpanna and the
+              I keep what I build free when I can, and as affordable as I can when I cannot. Orbis, Orbis3D and Orbis
+              Studio put serious geospatial tools in any browser for free. ApplyReady stays free and open source. Ekpanna and the
               GATE CS, GATE DA and GATE Civil Mastery portals keep core notes, past questions and timed mock tests free
               without accounts, and keep revision sheets affordable. Bittyfy puts practical digital tools within reach
               of small businesses.

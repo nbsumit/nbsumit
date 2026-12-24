@@ -677,12 +677,12 @@ html.is-open .nav {
   padding: 1.6rem 1.75rem;
 }
 
-/* The second wide card of a pair faces the other way. */
-.is-wide + .is-wide > .project-card {
+/* Every second wide card in a group faces the other way (left, right, left). */
+.is-wide:nth-child(even) > .project-card {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr);
 }
 
-.is-wide + .is-wide > .project-card .shot-shell {
+.is-wide:nth-child(even) > .project-card .shot-shell {
   order: 2;
   padding: 14px 14px 14px 0;
 }
